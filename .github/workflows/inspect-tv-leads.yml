@@ -1,0 +1,32 @@
+name: Inspect ECG TV and lead implementation
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-tv-leads.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect Kotlin sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir extracted inspection
+          unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d extracted
+          ROOT="$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")"
+          {
+            echo "ROOT=$ROOT"
+            echo "=== KOTLIN FILES ==="
+            find "$ROOT" -type f -name '*.kt' | sort
+            echo "=== TV / LEAD REFERENCES ==="
+            grep -RniE 'television|tvMode|TV|V7|V8|V9|V3R|V4R|V5R|V6R|selectedLead|leadSelection|additionalLead|Отведен|телевиз' "$ROOT" --include='*.kt' | head -1200 || true
+          } > inspection/tv-leads-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-TV-leads-inspection
+          path: inspection/tv-leads-report.txt
+          retention-days: 7
