@@ -23,10 +23,8 @@ jobs:
             echo "=== KOTLIN FILES ==="
             find "$ROOT" -type f -name '*.kt' | sort
             echo "=== TV / LEAD REFERENCES ==="
-            grep -RniE 'television|tvMode|TV|V7|V8|V9|V3R|V4R|V5R|V6R|selectedLead|leadSelection|additionalLead|Отведен|телевиз' "$ROOT" --include='*.kt' | head -1200 || true
+            grep -RniE 'television|tvMode|TV|V7|V8|V9|V3R|V4R|V5R|V6R|selectedLead|leadSelection|additionalLead|Отведен|телевиз' "$ROOT" --include='*.kt' | head -600 || true
           } > inspection/tv-leads-report.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ECG-TV-leads-inspection
-          path: inspection/tv-leads-report.txt
-          retention-days: 7
+          echo "===== INSPECTION REPORT BEGIN ====="
+          cat inspection/tv-leads-report.txt
+          echo "===== INSPECTION REPORT END ====="
