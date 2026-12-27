@@ -1,4 +1,4 @@
-name: Inspect ECG TV and lead implementation
+name: Inspect ECG UI integration points
 on:
   push:
     paths:
@@ -11,19 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and print TV implementation
+      - name: Print UI integration points
         shell: bash
         run: |
           set -euo pipefail
           mkdir extracted
           unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d extracted
           ROOT="$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")"
-          echo "===== UI TV SELECTION ====="
-          sed -n '560,635p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
-          echo "===== TV DISPLAY CONTROLLER ====="
-          sed -n '1,220p' "$ROOT/app/src/main/java/com/example/ecgsimulator/TvDisplayController.kt"
-          echo "===== MODELS LEAD LISTS ====="
-          sed -n '105,135p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
-          sed -n '245,270p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
-          echo "===== UI LEAD STATE AND UPDATE ====="
-          grep -nE 'tvSelectedLead|tvShowAllLeads|tvDisplayController.update|extraLeads|standardLeads' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt" "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
+          FILE="$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
+          echo "===== IMPORTS ====="
+          sed -n '1,85p' "$FILE"
+          echo "===== STATE + EFFECTS ====="
+          sed -n '180,285p' "$FILE"
+          echo "===== TV PICKER BLOCK ====="
+          sed -n '585,630p' "$FILE"
+          echo "===== BUILD WORKFLOW ====="
+          cat .github/workflows/build-162.yml
