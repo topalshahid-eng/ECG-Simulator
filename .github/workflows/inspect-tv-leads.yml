@@ -11,20 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect Kotlin sources
+      - name: Extract and print TV implementation
         shell: bash
         run: |
           set -euo pipefail
-          mkdir extracted inspection
+          mkdir extracted
           unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d extracted
           ROOT="$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")"
-          {
-            echo "ROOT=$ROOT"
-            echo "=== KOTLIN FILES ==="
-            find "$ROOT" -type f -name '*.kt' | sort
-            echo "=== TV / LEAD REFERENCES ==="
-            grep -RniE 'television|tvMode|TV|V7|V8|V9|V3R|V4R|V5R|V6R|selectedLead|leadSelection|additionalLead|Отведен|телевиз' "$ROOT" --include='*.kt' | head -600 || true
-          } > inspection/tv-leads-report.txt
-          echo "===== INSPECTION REPORT BEGIN ====="
-          cat inspection/tv-leads-report.txt
-          echo "===== INSPECTION REPORT END ====="
+          echo "===== UI TV SELECTION ====="
+          sed -n '560,635p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
+          echo "===== TV DISPLAY CONTROLLER ====="
+          sed -n '1,220p' "$ROOT/app/src/main/java/com/example/ecgsimulator/TvDisplayController.kt"
+          echo "===== MODELS LEAD LISTS ====="
+          sed -n '105,135p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
+          sed -n '245,270p' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
+          echo "===== UI LEAD STATE AND UPDATE ====="
+          grep -nE 'tvSelectedLead|tvShowAllLeads|tvDisplayController.update|extraLeads|standardLeads' "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt" "$ROOT/app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
