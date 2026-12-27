@@ -1,0 +1,47 @@
+name: Inspect ECG Simulator 1.1.162 Gradle configuration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/inspect-gradle-162.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract project and print Gradle configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extracted inspection
+          unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d extracted
+          ROOT="extracted/ecg_work_159"
+          {
+            echo "=== ROOT build.gradle.kts ==="
+            cat "$ROOT/build.gradle.kts"
+            echo
+            echo "=== settings.gradle.kts ==="
+            cat "$ROOT/settings.gradle.kts"
+            echo
+            echo "=== app/build.gradle.kts ==="
+            cat "$ROOT/app/build.gradle.kts"
+            echo
+            echo "=== gradle.properties ==="
+            cat "$ROOT/gradle.properties"
+            echo
+            echo "=== BUILDING.md ==="
+            cat "$ROOT/BUILDING.md"
+            echo
+            echo "=== RELEASE_NOTES_1.1.162.md ==="
+            cat "$ROOT/RELEASE_NOTES_1.1.162.md"
+          } > inspection/gradle-config.txt
+          echo "Configuration extracted successfully."
+      - name: Upload Gradle configuration
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-1.1.162-gradle-config
+          path: inspection/gradle-config.txt
+          if-no-files-found: error
