@@ -1,6 +1,9 @@
 name: Build ECG Simulator 1.1.162 APK
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-162.yml'
 permissions:
   contents: read
 jobs:
