@@ -131,8 +131,7 @@ tv_ui = '''                if (tvMode) {
                                 }
                             }
                         }
-                    }
-                }'''
+                    }'''
 ui = ui[:start] + tv_ui + ui[end:]
 ui_path.write_text(ui, encoding="utf-8")
 
