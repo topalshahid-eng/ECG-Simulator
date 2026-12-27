@@ -1,0 +1,55 @@
+name: Inspect ECG Simulator 1.1.162 archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify and inspect source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip"
+          test -f "$ZIP"
+          mkdir -p inspection extracted
+          {
+            echo "Archive: $ZIP"
+            echo "SHA-256:"
+            sha256sum "$ZIP"
+            echo
+            echo "ZIP integrity:"
+            unzip -t "$ZIP"
+            echo
+            echo "Archive listing:"
+            unzip -l "$ZIP"
+            echo
+            echo "Extracting archive..."
+            unzip -q "$ZIP" -d extracted
+            echo "Extracted top-level entries:"
+            find extracted -mindepth 1 -maxdepth 2 -print | sort | head -300
+            echo
+            echo "Gradle project markers:"
+            find extracted -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradlew' -o -name 'gradle-wrapper.properties' -o -name 'AndroidManifest.xml' \) -print | sort
+            echo
+            echo "Project source and test file counts:"
+            find extracted -type f -name '*.kt' | wc -l
+            find extracted -type f -path '*/src/test/*' -name '*.kt' | wc -l
+            echo
+            echo "Gradle wrapper presence:"
+            find extracted -type f -name gradlew -print
+          } | tee inspection/report.txt
+
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-1.1.162-source-inspection
+          path: inspection/report.txt
+          if-no-files-found: error
