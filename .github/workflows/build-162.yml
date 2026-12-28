@@ -26,6 +26,7 @@ on:
       - '.github/scripts/extract-preference-keys.py'
       - '.github/scripts/extract-ui-preference-store.py'
       - '.github/scripts/add-ui-preference-store-tests.py'
+      - '.github/scripts/extract-ui-preference-writes.py'
       - '.github/scripts/force-monitor-topbar-rebuild.txt'
 permissions:
   contents: read
@@ -134,6 +135,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/add-ui-preference-store-tests.py
+      - name: Extract UI preference writes into the dedicated store
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/extract-ui-preference-writes.py
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
