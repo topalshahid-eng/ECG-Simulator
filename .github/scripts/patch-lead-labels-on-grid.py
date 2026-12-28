@@ -15,7 +15,12 @@ if "import android.graphics.Paint as NativePaint" not in source:
 old_label = '''                            Text(lead, color = Color(0xFF75E8C2), fontSize = if (compactLandscape) 8.sp else 10.sp, fontWeight = FontWeight.Bold, lineHeight = if (compactLandscape) 9.sp else 12.sp)
                             EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)
 '''
-# The expanded view shares EcgTrace; its identifier is painted in the same canvas.
+new_label = '''                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)
+'''
+if source.count(old_label) != 1:
+    raise SystemExit(f"Expected one lead-grid heading, found {source.count(old_label)}")
+source = source.replace(old_label, new_label, 1)
+
 
 marker = '''            }
         }
