@@ -77,7 +77,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/ECG-Simulator-1.1.162-source-project.zip" . -x '*/.gradle/*' '*/build/*'
+          zip -qr /tmp/ECG-Simulator-1.1.162-source-project.zip . -x '*/.gradle/*' '*/build/*'
+          mv /tmp/ECG-Simulator-1.1.162-source-project.zip "$GITHUB_WORKSPACE/ECG-Simulator-1.1.162-source-project.zip"
       - name: Upload complete source project ZIP
         uses: actions/upload-artifact@v4
         with:
