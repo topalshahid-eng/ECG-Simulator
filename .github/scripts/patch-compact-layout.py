@@ -12,13 +12,39 @@ def edit(rel, old, new, count=1):
 
 ui = "app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
 edit(ui, "import androidx.compose.ui.platform.LocalContext\n", "import androidx.compose.ui.platform.LocalContext\nimport androidx.compose.ui.platform.LocalConfiguration\nimport android.content.res.Configuration\n")
-edit(ui, "    val context = LocalContext.current\n", "    val context = LocalContext.current\n    val compactLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE\n")
+edit(ui, "    val context = LocalContext.current\n", "    val context = LocalContext.current\n    var exportingPhoto by remember { mutableStateOf(false) }\n    val compactLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE\n")
 edit(ui, """                .verticalScroll(rememberScrollState())
                     .padding(5.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
 """, """                .verticalScroll(rememberScrollState())
                     .padding(if (compactLandscape) 2.dp else 5.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 4.dp)
+""")
+# Export a clean still image: force standard 12-lead layout and temporarily hide monitor controls.
+edit(ui, """                    onScreenshot = { saveEcgImage() },
+""", """                    onScreenshot = {
+                        leadDisplayMode = "standard"
+                        expandedLead = null
+                        exportingPhoto = true
+                    },
+""")
+edit(ui, """    if (showPatternTeachingDialog) {
+""", """    LaunchedEffect(exportingPhoto) {
+        if (exportingPhoto) {
+            delay(120)
+            saveEcgImage()
+            exportingPhoto = false
+        }
+    }
+    if (showPatternTeachingDialog) {
+""")
+edit(ui, """                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+""", """                        if (!exportingPhoto) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+""")
+edit(ui, """                        LeadGrid(activeLeadSet, settings, running, displayStyle, traceSimulationTimeMs, language, traceSimulationTimeFractionMs, onLeadDoubleTap = { expandedLead = it })
+""", """                        }
+                        LeadGrid(activeLeadSet, settings, running, displayStyle, traceSimulationTimeMs, language, traceSimulationTimeFractionMs, onLeadDoubleTap = { expandedLead = it })
 """)
 # The metric strip is intentionally compact in landscape so it remains visible above the 12-lead grid.
 # Reduce excessive 44dp touch targets in the ECG calibration strip in landscape.
