@@ -3,18 +3,15 @@ import os
 root=Path(os.environ["PROJECT_ROOT"])
 p=root / "app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt"
 s=p.read_text(encoding="utf-8")
-for imp in (
-    "import androidx.compose.foundation.layout.Box",
-    "import androidx.compose.material3.DropdownMenu",
-    "import androidx.compose.material3.DropdownMenuItem",
-    "import androidx.compose.ui.text.font.FontWeight",
-):
-    if imp not in s:
-        s=s.replace("import androidx.compose.foundation.layout.Arrangement\\n", "import androidx.compose.foundation.layout.Arrangement\\n"+imp+"\\n", 1) if "foundation.layout.Box" in imp else s
-        if "foundation.layout.Box" not in imp:
-            s=s.replace("import androidx.compose.material3.AssistChip\\n", "import androidx.compose.material3.AssistChip\\n"+imp+"\\n", 1) if "material3." in imp else s
-            if "ui.text.font" in imp:
-                s=s.replace("import androidx.compose.ui.graphics.Color\\n", "import androidx.compose.ui.graphics.Color\\n"+imp+"\\n", 1)
+s=s.replace(
+    "internal data class ScenarioGroup",
+    "import androidx.compose.foundation.layout.Box\\n"
+    "import androidx.compose.material3.DropdownMenu\\n"
+    "import androidx.compose.material3.DropdownMenuItem\\n"
+    "import androidx.compose.ui.text.font.FontWeight\\n\\n"
+    "internal data class ScenarioGroup",
+    1
+)
 start=s.index("@Composable\ninternal fun ScenarioPicker(")
 end=s.index("\ninternal fun scenarioSelections(", start)
 new=r'''@Composable
