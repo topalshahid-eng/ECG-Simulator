@@ -25,6 +25,7 @@ on:
       - '.github/scripts/add-settings-typed-rhythm-accessor.py'
       - '.github/scripts/add-typed-scenario-option-identities.py'
       - '.github/scripts/extract-scenario-rules.py'
+      - '.github/scripts/migrate-scenario-conflicts-to-typed-ids.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
@@ -145,6 +146,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/extract-scenario-rules.py
+      - name: Route scenario conflict checks through typed identities and verify parity
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/migrate-scenario-conflicts-to-typed-ids.py
       - name: Add saved-state round-trip regression tests
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
