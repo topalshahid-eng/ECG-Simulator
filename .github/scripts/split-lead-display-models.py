@@ -32,3 +32,46 @@ internal fun leadsForDisplayMode(mode: String): List<String> = when (mode) {
 }
 """, encoding="utf-8")
 print("Extracted lead display mode selection to EcgLeadDisplayModels.kt")
+
+test_path = root / "app/src/test/java/com/example/ecgsimulator/EcgLeadDisplayModelsTest.kt"
+if test_path.exists():
+    raise SystemExit("EcgLeadDisplayModelsTest.kt already exists; refusing to overwrite.")
+test_path.parent.mkdir(parents=True, exist_ok=True)
+test_path.write_text("""package com.example.ecgsimulator
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class EcgLeadDisplayModelsTest {
+    @Test
+    fun standardModeKeepsTheTwelveLeadOrder() {
+        assertEquals(
+            listOf("I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"),
+            leadsForDisplayMode("standard")
+        )
+    }
+
+    @Test
+    fun rightSidedModeKeepsItsTwelveLeadOrder() {
+        assertEquals(
+            listOf("I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3R", "V4R", "V5R", "V6R"),
+            leadsForDisplayMode("right")
+        )
+    }
+
+    @Test
+    fun dorsalModeKeepsItsTwelveLeadOrder() {
+        assertEquals(
+            listOf("II", "III", "aVF", "V1", "V2", "V3", "V6", "V7", "V8", "V9", "V3R", "V4R"),
+            leadsForDisplayMode("dorsal")
+        )
+    }
+
+    @Test
+    fun unknownModeFallsBackToStandardLeads() {
+        assertEquals(standardLeads, leadsForDisplayMode("unknown"))
+        assertEquals(standardLeads, leadsForDisplayMode(""))
+    }
+}
+""", encoding="utf-8")
+print("Added regression tests for standard, right-sided, dorsal and fallback lead layouts.")
