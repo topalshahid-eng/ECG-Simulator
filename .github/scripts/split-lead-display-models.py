@@ -75,3 +75,43 @@ class EcgLeadDisplayModelsTest {
 }
 """, encoding="utf-8")
 print("Added regression tests for standard, right-sided, dorsal and fallback lead layouts.")
+
+# Centralize the most frequently used rhythm identifiers without changing
+# their persisted Russian values or the scenario JSON format.
+models_path = root / "app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
+engine_path = root / "app/src/main/java/com/example/ecgsimulator/EcgEngine.kt"
+keys_path = root / "app/src/main/java/com/example/ecgsimulator/EcgRhythmKeys.kt"
+if keys_path.exists():
+    raise SystemExit("EcgRhythmKeys.kt already exists; refusing to overwrite.")
+
+rhythm_keys = {
+    "SINUS": "Синусовый ритм",
+    "ASYSTOLE": "Асистолия",
+    "ASYSTOLE_WITH_P_WAVES": "Асистолия с зубцами P",
+    "VENTRICULAR_FIBRILLATION": "Фибрилляция желудочков",
+    "VENTRICULAR_FLUTTER": "Трепетание желудочков",
+    "ATRIAL_FIBRILLATION": "Фибрилляция предсердий",
+    "ATRIAL_FLUTTER": "Трепетание предсердий",
+    "ATRIAL_PACING": "Предсердная стимуляция",
+    "VENTRICULAR_PACING": "Желудочковая стимуляция",
+    "DUAL_CHAMBER_PACING": "Двухкамерная стимуляция",
+    "AV_BLOCK_III": "AV-блокада III",
+    "MOBITZ_I": "AV-блокада II — Mobitz I",
+    "MOBITZ_II": "AV-блокада II — Mobitz II",
+    "ATRIAL_PREMATURE_BEAT": "Предсердная экстрасистолия",
+    "VENTRICULAR_PREMATURE_BEAT": "Желудочковая экстрасистолия",
+    "VENTRICULAR_TACHYCARDIA": "ЖТ",
+    "TORSADES": "Полиморфная ЖТ (torsades)",
+    "AIVR": "Ускоренный идиовентрикулярный ритм",
+}
+keys_source = "package com.example.ecgsimulator\\n\\n// Stable domain identifiers; persisted/display values remain backward-compatible.\\ninternal object EcgRhythmKeys {\\n" + "".join(
+    f'    const val {name} = "{value}"\\n' for name, value in rhythm_keys.items()
+) + "}\\n"
+keys_path.write_text(keys_source, encoding="utf-8")
+
+for source_path in (models_path, engine_path):
+    source = source_path.read_text(encoding="utf-8")
+    for name, value in rhythm_keys.items():
+        source = source.replace(f'"{value}"', f"EcgRhythmKeys.{name}")
+    source_path.write_text(source, encoding="utf-8")
+print("Centralized stable rhythm identifiers in EcgRhythmKeys.kt")
