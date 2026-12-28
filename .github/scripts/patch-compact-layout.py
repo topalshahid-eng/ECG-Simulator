@@ -80,25 +80,25 @@ edit(ui, """            modifier = Modifier.size(width = 30.dp, height = 30.dp),
 # Compact the six category selector and summary line.
 picker = "app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt"
 edit(picker, "import androidx.compose.ui.unit.sp\n", "import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.platform.LocalConfiguration\nimport android.content.res.Configuration\n")
-edit(picker, """    val shortTitles = listOf("Ритм", "Проводимость", "ЭОС", "Морфология", "Электролиты", "Стимуляция")
+edit(picker, """    val shortTitles = listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-""", """    val shortTitles = listOf("Ритм", "Проводимость", "ЭОС", "Морфология", "Электролиты", "Стимуляция")
+""", """    val shortTitles = listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")
     val compactLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 5.dp), modifier = Modifier.fillMaxWidth()) {
 """)
 edit(picker, """            color = Color(0xFF72E8D0), fontSize = 10.sp, maxLines = 2
 """, """            color = Color(0xFF72E8D0), fontSize = if (compactLandscape) 8.sp else 10.sp, maxLines = if (compactLandscape) 1 else 2
 """)
-edit(picker, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+edit(picker, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
 """, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)) {
 """)
 edit(picker, """                                modifier = Modifier.fillMaxWidth(),
 """, """                                modifier = Modifier.fillMaxWidth().then(if (compactLandscape) Modifier.heightIn(min = 28.dp, max = 28.dp) else Modifier),
 """)
-edit(picker, """                                        Text(scenarioText(shortTitles[index], language), fontSize = 10.sp, maxLines = 1)
+edit(picker, """                                        Text(scenarioText(shortTitles[index], language), fontSize = 8.sp, maxLines = 1)
                                         Text(
                                             scenarioText(selected[index].removeSuffix("*"), language),
-                                            fontSize = 8.sp, maxLines = 1, color = Color(0xFF72E8D0)
+                                            fontSize = 6.sp, maxLines = 1, color = Color(0xFF72E8D0)
 """, """                                        Text(scenarioText(shortTitles[index], language), fontSize = if (compactLandscape) 8.sp else 10.sp, maxLines = 1)
                                         Text(
                                             scenarioText(selected[index].removeSuffix("*"), language),
