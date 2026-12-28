@@ -117,10 +117,6 @@ internal fun ScenarioPicker(
                 }
             }
         }
-        Text(
-            scenarioText("Учебная модель: отдельные варианты без специализированной формы сигнала отображаются упрощённо и не предназначены для клинической диагностики.", language),
-            color = Color.LightGray, fontSize = 9.sp
-        )
     }
 }
 '''
