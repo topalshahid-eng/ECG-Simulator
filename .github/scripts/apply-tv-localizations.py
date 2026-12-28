@@ -146,21 +146,8 @@ old_extra_block = '''                    Text("${tr("Выбранное отве
                             FilterChip(selected = selectedLead == lead, onClick = { selectedLead = lead }, modifier = Modifier.height(29.dp), label = { Text(lead, fontSize = 10.sp) })
                         }
                     }'''
-new_extra_block = '''                    Text(tr("Дополнительные отведения", language), color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        extraLeads.forEach { lead ->
-                            FilterChip(
-                                selected = selectedLead == lead,
-                                onClick = {
-                                    selectedLead = lead
-                                    expandedLead = lead
-                                },
-                                modifier = Modifier.height(29.dp),
-                                label = { Text(lead, fontSize = 10.sp) }
-                            )
-                        }
-                    }'''
-ui = replace_once(ui, old_extra_block, new_extra_block, "phone extra-lead preview removal and fullscreen selection")
+new_extra_block = ''''''
+ui = replace_once(ui, old_extra_block, new_extra_block, "remove redundant phone extra-lead selector row")
 
 # Add three phone-side lead-layout modes while preserving the same LeadGrid
 # renderer and its existing double-tap-to-fullscreen behavior.
