@@ -161,6 +161,51 @@ new_extra_block = '''                    Text(tr("Дополнительные �
                         }
                     }'''
 ui = replace_once(ui, old_extra_block, new_extra_block, "phone extra-lead preview removal and fullscreen selection")
+
+# Add three phone-side lead-layout modes while preserving the same LeadGrid
+# renderer and its existing double-tap-to-fullscreen behavior.
+old_mode_state = '''    var expandedLead by rememberSaveable { mutableStateOf<String?>(null) }'''
+new_mode_state = '''    var expandedLead by rememberSaveable { mutableStateOf<String?>(null) }
+    var leadDisplayMode by rememberSaveable { mutableStateOf("standard") }
+    val activeLeadSet = when (leadDisplayMode) {
+        "right" -> listOf("I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3R", "V4R", "V5R", "V6R")
+        "dorsal" -> listOf("II", "III", "aVF", "V1", "V2", "V3", "V6", "V7", "V8", "V9", "V3R", "V4R")
+        else -> standardLeads
+    }'''
+ui = replace_once(ui, old_mode_state, new_mode_state, "phone lead layout state")
+
+old_heading = '''                            Text("ECG WAVEFORMS", color = Color(0xFFEAF6FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)'''
+new_heading = '''                            Row(
+                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilterChip(
+                                    selected = leadDisplayMode == "standard",
+                                    onClick = { leadDisplayMode = "standard" },
+                                    modifier = Modifier.height(28.dp),
+                                    label = { Text("12", fontSize = 9.sp) }
+                                )
+                                FilterChip(
+                                    selected = leadDisplayMode == "right",
+                                    onClick = { leadDisplayMode = "right" },
+                                    modifier = Modifier.height(28.dp),
+                                    label = { Text("Правые", fontSize = 9.sp) }
+                                )
+                                FilterChip(
+                                    selected = leadDisplayMode == "dorsal",
+                                    onClick = { leadDisplayMode = "dorsal" },
+                                    modifier = Modifier.height(28.dp),
+                                    label = { Text("Дорс.", fontSize = 9.sp) }
+                                )
+                            }'''
+ui = replace_once(ui, old_heading, new_heading, "replace ECG WAVEFORMS heading with layout buttons")
+ui = replace_once(
+    ui,
+    '''                    LeadGrid(standardLeads, settings, running, displayStyle, traceSimulationTimeMs, language, traceSimulationTimeFractionMs, onLeadDoubleTap = { expandedLead = it })''',
+    '''                    LeadGrid(activeLeadSet, settings, running, displayStyle, traceSimulationTimeMs, language, traceSimulationTimeFractionMs, onLeadDoubleTap = { expandedLead = it })''',
+    "phone lead grid uses selected layout"
+)
 ui_path.write_text(ui, encoding="utf-8")
 
 # Extend the secondary display controller to carry and render six selected leads.
