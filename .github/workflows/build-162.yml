@@ -15,6 +15,7 @@ on:
       - '.github/scripts/remove-template-bottom-warning.py'
       - '.github/scripts/hoist-localization-maps.py'
       - '.github/scripts/split-localization-ui.py'
+      - '.github/scripts/split-pacing-ui.py'
 permissions:
   contents: read
 jobs:
@@ -78,6 +79,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/split-localization-ui.py
+      - name: Extract pacing controls and status UI
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/split-pacing-ui.py
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
