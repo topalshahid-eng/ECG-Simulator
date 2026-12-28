@@ -20,17 +20,16 @@ if "orderedSelectedMetrics" not in metric_block:
     raise SystemExit("Metric strip content not found")
 s = s[:start] + s[end:]
 
-# Add the metric cards directly after the three lead-set chips, inside their horizontal scroller.
-selector_end = """                                FilterChip(
-                                    selected = leadDisplayMode == "dorsal",
-                                    onClick = { leadDisplayMode = "dorsal" },
-                                    modifier = Modifier.height(28.dp),
-                                    label = { Text("Дорс.", fontSize = 9.sp) }
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {"""
-if s.count(selector_end) != 1:
-    raise SystemExit(f"Lead selector row anchor expected once, found {s.count(selector_end)}")
+# Insert metric cards before the closing brace of the lead-selector scroller.
+dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
+if dorsal_at < 0:
+    raise SystemExit("Dorsal lead selector not found")
+chip_end = s.find("\\n                                )", dorsal_at)
+if chip_end < 0:
+    raise SystemExit("Dorsal chip end not found")
+row_end = s.find("\\n                            }", chip_end)
+if row_end < 0:
+    raise SystemExit("Lead selector row end not found")
 compact_cards = """
                                 orderedSelectedMetrics.forEach { metric ->
                                     MetricCard(metric.title, metric.value, metric.unit, Modifier.width(48.dp), metric.color)
@@ -42,9 +41,8 @@ compact_cards = """
                                     Modifier.width(42.dp).clickable { metricPickerExpanded = true },
                                     Color(0xFF72E8D0)
                                 )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {"""
-s = s.replace(selector_end, selector_end.replace("                            }\n                            Row", compact_cards), 1)
+"""
+s = s[:row_end] + compact_cards + s[row_end:]
 
 # The combined selector + metrics strip scrolls horizontally without creating a second row.
 old_scroll = "Modifier.weight(1f).horizontalScroll(rememberScrollState()),"
