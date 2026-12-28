@@ -14,20 +14,20 @@ if slot_at < 0:
 metric_start = s.rfind("BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned {", 0, slot_at)
 if metric_start < 0:
     raise SystemExit("Metric strip container not found")
-metric_end_marker = "\\n                }\\n                if (metricPickerExpanded)"
+metric_end_marker = "\n                }\n                if (metricPickerExpanded)"
 metric_end = s.find(metric_end_marker, slot_at)
 if metric_end < 0:
     raise SystemExit("Metric strip end before its settings dialog not found")
-s = s[:metric_start] + s[metric_end + len("\\n                }"):]
+s = s[:metric_start] + s[metric_end + len("\n                }"):]
 
 # Append the selected metric cards to the existing lead selector row (12 / Right / Dorsal).
 dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
 if dorsal_at < 0:
     raise SystemExit("Dorsal lead selector not found")
-chip_end = s.find("\\n                                )", dorsal_at)
+chip_end = s.find("\n                                )", dorsal_at)
 if chip_end < 0:
     raise SystemExit("Dorsal selector chip end not found")
-row_end = s.find("\\n                            }", chip_end)
+row_end = s.find("\n                            }", chip_end)
 if row_end < 0:
     raise SystemExit("Lead selector row end not found")
 cards = """
