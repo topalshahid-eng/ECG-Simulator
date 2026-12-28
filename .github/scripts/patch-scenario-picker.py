@@ -5,10 +5,10 @@ p=root / "app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt"
 s=p.read_text(encoding="utf-8")
 s=s.replace(
     "internal data class ScenarioGroup",
-    "import androidx.compose.foundation.layout.Box\\n"
-    "import androidx.compose.material3.DropdownMenu\\n"
-    "import androidx.compose.material3.DropdownMenuItem\\n"
-    "import androidx.compose.ui.text.font.FontWeight\\n\\n"
+    "import androidx.compose.foundation.layout.Box\n"
+    "import androidx.compose.material3.DropdownMenu\n"
+    "import androidx.compose.material3.DropdownMenuItem\n"
+    "import androidx.compose.ui.text.font.FontWeight\n\n"
     "internal data class ScenarioGroup",
     1
 )
