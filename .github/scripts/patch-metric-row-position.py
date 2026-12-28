@@ -14,20 +14,20 @@ if slot_at < 0:
 metric_start = s.rfind("BoxWithConstraints(", 0, slot_at)
 if metric_start < 0:
     raise SystemExit("Metric strip BoxWithConstraints start not found")
-metric_end_marker = "\\n                }\\n                        LeadGrid(activeLeadSet"
+metric_end_marker = "\n                }\n                        LeadGrid(activeLeadSet"
 metric_end = s.find(metric_end_marker, slot_at)
 if metric_end < 0:
     raise SystemExit("Metric strip closing brace before LeadGrid not found")
-s = s[:metric_start] + s[metric_end + len("\\n                }"):]
+s = s[:metric_start] + s[metric_end + len("\n                }"):]
 
 # Add selected metrics to the existing 12 / Right / Dorsal selector row.
 dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
 if dorsal_at < 0:
     raise SystemExit("Dorsal selector not found after removing only the metric strip")
-chip_end = s.find("\\n                                )", dorsal_at)
+chip_end = s.find("\n                                )", dorsal_at)
 if chip_end < 0:
     raise SystemExit("Dorsal selector chip end not found")
-row_end = s.find("\\n                            }", chip_end)
+row_end = s.find("\n                            }", chip_end)
 if row_end < 0:
     raise SystemExit("Lead selector row end not found")
 
@@ -57,7 +57,7 @@ s = s.replace(old, new, 1)
 
 # Reduce the combined row height by approximately 25% in landscape.
 s = s.replace("modifier = Modifier.height(28.dp),", "modifier = Modifier.height(if (compactLandscape) 21.dp else 28.dp),", 3)
-s = s.replace(".padding(7.dp),\\n                        verticalArrangement = Arrangement.spacedBy(5.dp)", ".padding(if (compactLandscape) 5.dp else 7.dp),\\n                        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)", 1)
+s = s.replace(".padding(7.dp),\n                        verticalArrangement = Arrangement.spacedBy(5.dp)", ".padding(if (compactLandscape) 5.dp else 7.dp),\n                        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)", 1)
 
 c = canvas.read_text(encoding="utf-8")
 c = c.replace(
