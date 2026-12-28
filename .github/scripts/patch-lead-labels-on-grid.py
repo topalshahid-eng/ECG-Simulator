@@ -1,27 +1,45 @@
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_ROOT"])
-path = root / "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
-source = path.read_text(encoding="utf-8")
+canvas_path = root / "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
+ui_path = root / "app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
 
+canvas = canvas_path.read_text(encoding="utf-8")
+ui = ui_path.read_text(encoding="utf-8")
+
+# Canvas text support for drawing the lead name directly on the ECG grid.
 imports = "import androidx.compose.ui.graphics.drawscope.Stroke\n"
 new_imports = imports + "import androidx.compose.ui.graphics.nativeCanvas\nimport androidx.compose.ui.graphics.toArgb\nimport android.graphics.Paint as NativePaint\n"
-if source.count(imports) != 1:
-    raise SystemExit("Could not identify the Compose drawing imports")
-if "import android.graphics.Paint as NativePaint" not in source:
-    source = source.replace(imports, new_imports, 1)
+if "import android.graphics.Paint as NativePaint" not in canvas:
+    if canvas.count(imports) != 1:
+        raise SystemExit("Could not identify the Compose drawing imports")
+    canvas = canvas.replace(imports, new_imports, 1)
 
-old_label = '''                            Text(lead, color = Color(0xFF75E8C2), fontSize = if (compactLandscape) 8.sp else 10.sp, fontWeight = FontWeight.Bold, lineHeight = if (compactLandscape) 9.sp else 12.sp)
-                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)
+# Remove the old label rendered as a separate Compose row above each trace.
+canvas, grid_heading_count = re.subn(
+    r"(?m)^[ \t]*Text\(lead, color = Color\(0xFF75E8C2\),[^\n]*\n",
+    "",
+    canvas,
+)
+if grid_heading_count != 1:
+    raise SystemExit(f"Expected to remove one old label above each grid trace, removed {grid_heading_count}")
+
+# Remove the separate heading above the enlarged trace as well.
+fullscreen_heading = '''                        Text(
+                            "${tr("Отведение", language)} ${expandedLead}",
+                            color = if (displayStyle == DisplayStyle.MONITOR) Color(0xFF72E8D0) else Color(0xFF7D202B),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
 '''
-new_label = '''                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)
-'''
-if source.count(old_label) != 1:
-    raise SystemExit(f"Expected one lead-grid heading, found {source.count(old_label)}")
-source = source.replace(old_label, new_label, 1)
+if ui.count(fullscreen_heading) != 1:
+    raise SystemExit(f"Expected one fullscreen lead heading, found {ui.count(fullscreen_heading)}")
+ui = ui.replace(fullscreen_heading, "", 1)
 
-
+# Draw one compact lead identifier inside the upper-left corner of each trace.
 marker = '''            }
         }
     }
@@ -31,9 +49,7 @@ internal fun ecgMillimetersToPx'''
 overlay = '''            }
         }
 
-        // Draw the lead identifier directly on the ECG grid, like a printed
-        // ECG strip. Keep it in the trace canvas so every lead layout,
-        // including the enlarged single-lead view, uses the same placement.
+        // Draw the lead identifier directly on the ECG grid.
         val labelText = lead
         val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
             color = (if (style == DisplayStyle.MONITOR) Color(0xFF8CFFE0) else Color(0xFF8F2634)).toArgb()
@@ -60,8 +76,10 @@ overlay = '''            }
 }
 
 internal fun ecgMillimetersToPx'''
-if source.count(marker) != 1:
-    raise SystemExit(f"Could not locate end of ECG trace drawing block ({source.count(marker)})")
-source = source.replace(marker, overlay, 1)
-path.write_text(source, encoding="utf-8")
-print("Placed lead identifiers directly on the ECG grid and removed separate lead headings.")
+if canvas.count(marker) != 1:
+    raise SystemExit(f"Could not locate ECG trace drawing block ({canvas.count(marker)})")
+canvas = canvas.replace(marker, overlay, 1)
+
+canvas_path.write_text(canvas, encoding="utf-8")
+ui_path.write_text(ui, encoding="utf-8")
+print("Removed both separate lead headings; each trace now has only its in-grid identifier.")
