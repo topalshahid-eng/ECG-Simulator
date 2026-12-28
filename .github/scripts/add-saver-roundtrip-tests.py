@@ -55,7 +55,7 @@ class EcgSettingsSaverRoundTripTest {
         val scope = object : SaverScope {
             override fun canBeSaved(value: Any): Boolean = true
         }
-        val encoded = with(scope) { EcgSettingsSaver.save(original) }
+        val encoded = with(EcgSettingsSaver) { scope.run { save(original) } }
         assertNotNull("Saver must encode settings", encoded)
         val restored = EcgSettingsSaver.restore(encoded!!)
         assertEquals("Restored settings must match the saved settings", original, restored)
@@ -67,7 +67,7 @@ class EcgSettingsSaverRoundTripTest {
             val scope = object : SaverScope {
                 override fun canBeSaved(value: Any): Boolean = true
             }
-            val encoded = with(scope) { DisplayStyleSaver.save(style) }
+            val encoded = with(DisplayStyleSaver) { scope.run { save(style) } }
             assertNotNull(encoded)
             assertEquals(style, DisplayStyleSaver.restore(encoded!!))
         }
