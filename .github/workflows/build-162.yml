@@ -18,6 +18,7 @@ on:
       - '.github/scripts/split-pacing-ui.py'
       - '.github/scripts/split-scenario-controls.py'
       - '.github/scripts/split-monitor-topbar.py'
+      - '.github/scripts/force-monitor-topbar-rebuild.txt'
 permissions:
   contents: read
 jobs:
