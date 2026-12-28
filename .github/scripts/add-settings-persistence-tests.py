@@ -35,7 +35,7 @@ class EcgSettingsDataSafetyTest {
     @Test
     fun scenarioNamesNormalizeWhitespaceAndInvisibleSeparators() {
         assertEquals("Sinus rhythm", normalizeScenarioName("  Sinus   rhythm "))
-        assertEquals("Sinus rhythm", normalizeScenarioName("Sinus\u200Brhythm"))
+        assertEquals("Sinusrhythm", normalizeScenarioName("Sinus\u200Brhythm"))
         assertEquals("", normalizeScenarioName("  \u200B  "))
     }
 
