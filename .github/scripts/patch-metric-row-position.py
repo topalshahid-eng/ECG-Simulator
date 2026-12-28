@@ -14,11 +14,13 @@ if slot_at < 0:
 metric_start = s.rfind("BoxWithConstraints(", 0, slot_at)
 if metric_start < 0:
     raise SystemExit("Metric strip BoxWithConstraints start not found")
-metric_end_marker = "\n                }\n                        LeadGrid(activeLeadSet"
-metric_end = s.find(metric_end_marker, slot_at)
+lead_grid_at = s.find("LeadGrid(activeLeadSet", slot_at)
+if lead_grid_at < 0:
+    raise SystemExit("Main LeadGrid call not found after metric strip")
+metric_end = s.rfind("}", slot_at, lead_grid_at)
 if metric_end < 0:
-    raise SystemExit("Metric strip closing brace before LeadGrid not found")
-s = s[:metric_start] + s[metric_end + len("\n                }"):]
+    raise SystemExit("Metric strip closing brace not found")
+s = s[:metric_start] + s[metric_end + 1:]
 
 # Add selected metrics to the existing 12 / Right / Dorsal selector row.
 dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
