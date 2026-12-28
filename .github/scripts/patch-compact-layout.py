@@ -32,14 +32,23 @@ edit(ui, """    if (showPatternTeachingDialog) {
 """, """    LaunchedEffect(exportingPhoto) {
         if (exportingPhoto) {
             delay(120)
-            saveEcgImage()
-            exportingPhoto = false
+            try {
+                saveEcgImage()
+            } finally {
+                exportingPhoto = false
+            }
         }
     }
     if (showPatternTeachingDialog) {
 """)
-edit(ui, """                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-""", """                        if (!exportingPhoto) {
+edit(ui, """                            .padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+""", """                            .padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (!exportingPhoto) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 """)
 edit(ui, """                        LeadGrid(activeLeadSet, settings, running, displayStyle, traceSimulationTimeMs, language, traceSimulationTimeFractionMs, onLeadDoubleTap = { expandedLead = it })
