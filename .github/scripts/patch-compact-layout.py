@@ -20,20 +20,6 @@ edit(ui, """                .verticalScroll(rememberScrollState())
                 verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 4.dp)
 """)
 # The metric strip is intentionally compact in landscape so it remains visible above the 12-lead grid.
-edit(ui, """                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val slots = ((maxWidth + 4.dp) / 64.dp).toInt().coerceAtLeast(1)
-""", """                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val slots = ((maxWidth + 3.dp) / (if (compactLandscape) 62.dp else 64.dp)).toInt().coerceAtLeast(1)
-""")
-edit(ui, """                            MetricCard(metric.title, metric.value, metric.unit, Modifier.width(60.dp), metric.color)
-""", """                            MetricCard(metric.title, metric.value, metric.unit, Modifier.width(if (compactLandscape) 58.dp else 60.dp), metric.color)
-""")
-edit(ui, """                            MetricCard("Ещё", if (hasOverflow) "+${orderedSelectedMetrics.size - visibleCount}" else "⚙", "", Modifier.width(60.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))
-""", """                            MetricCard("Ещё", if (hasOverflow) "+${orderedSelectedMetrics.size - visibleCount}" else "⚙", "", Modifier.width(if (compactLandscape) 58.dp else 60.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))
-""")
-edit(ui, """                            MetricCard("Выбор", "⚙", "", Modifier.width(60.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))
-""", """                            MetricCard("Выбор", "⚙", "", Modifier.width(if (compactLandscape) 58.dp else 60.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))
-""")
 # Reduce excessive 44dp touch targets in the ECG calibration strip in landscape.
 edit(ui, "Modifier.heightIn(min = 44.dp)\n                                        .semantics", "Modifier.heightIn(min = if (compactLandscape) 27.dp else 44.dp)\n                                        .semantics", 2)
 # Make the scenario picker's six category controls use two compact rows in landscape.
