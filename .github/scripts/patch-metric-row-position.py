@@ -82,17 +82,6 @@ else:
                                 MetricCard("⚙", "•••", "", Modifier.width(42.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))"""
     s = s[:row_end] + cards + s[row_end:]
 
-# Keep screenshot cropping aligned with the single combined row.
-old = "Modifier.weight(1f).horizontalScroll(rememberScrollState()),"
-new = """Modifier.weight(1f).horizontalScroll(rememberScrollState()).onGloballyPositioned {
-                                    val location = IntArray(2)
-                                    composeView.getLocationInWindow(location)
-                                    screenshotTop = (it.positionInWindow().y - location[1]).roundToInt()
-                                },"""
-if s.count(old) != 1:
-    raise SystemExit(f"Lead selector scroll modifier expected once, found {s.count(old)}")
-s = s.replace(old, new, 1)
-
 # Reduce the combined row height by approximately 25% in landscape.
 s = s.replace("modifier = Modifier.height(28.dp),", "modifier = Modifier.height(if (compactLandscape) 21.dp else 28.dp),", 3)
 s = s.replace(".padding(7.dp),\n                        verticalArrangement = Arrangement.spacedBy(5.dp)", ".padding(if (compactLandscape) 5.dp else 7.dp),\n                        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)", 1)
