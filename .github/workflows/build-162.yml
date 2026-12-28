@@ -24,6 +24,7 @@ on:
       - '.github/scripts/add-typed-rhythm-identities.py'
       - '.github/scripts/add-settings-typed-rhythm-accessor.py'
       - '.github/scripts/add-typed-scenario-option-identities.py'
+      - '.github/scripts/extract-scenario-rules.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
