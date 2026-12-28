@@ -86,7 +86,8 @@ edit(picker, """    val shortTitles = listOf("Ритм", "Провод.", "ЭО�
     val compactLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 5.dp), modifier = Modifier.fillMaxWidth()) {
 """)
-# The combination summary is now in the top toolbar; no summary line remains in ScenarioPicker.\nedit(picker, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+# The combination summary is now in the top toolbar; no summary line remains in ScenarioPicker.
+edit(picker, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
 """, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)) {
 """)
 edit(picker, """                                modifier = Modifier.fillMaxWidth(),
