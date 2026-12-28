@@ -27,6 +27,7 @@ on:
       - '.github/scripts/extract-scenario-rules.py'
       - '.github/scripts/migrate-scenario-conflicts-to-typed-ids.py'
       - '.github/scripts/use-typed-scenario-identities-in-picker.py'
+      - '.github/scripts/use-typed-scenario-picker-callback.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
@@ -155,6 +156,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/use-typed-scenario-identities-in-picker.py
+      - name: Pass typed scenario option IDs from picker into UI state
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/use-typed-scenario-picker-callback.py
       - name: Add saved-state round-trip regression tests
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
