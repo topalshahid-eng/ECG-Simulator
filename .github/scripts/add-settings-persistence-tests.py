@@ -53,7 +53,7 @@ class EcgSettingsPersistenceTest {
             gain = 20f,
             speed = 50,
             axis = 120f,
-            rhythm = EcgRhythmKeys.COMPLETE_AV_BLOCK,
+            rhythm = EcgRhythmKeys.AV_BLOCK_III,
             pacingMode = "VVI",
             pacingRate = 88f,
             scenarioRhythm = "Брадикардия"
