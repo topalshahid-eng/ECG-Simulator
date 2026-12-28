@@ -104,9 +104,9 @@ rhythm_keys = {
     "TORSADES": "Полиморфная ЖТ (torsades)",
     "AIVR": "Ускоренный идиовентрикулярный ритм",
 }
-keys_source = "package com.example.ecgsimulator\\n\\n// Stable domain identifiers; persisted/display values remain backward-compatible.\\ninternal object EcgRhythmKeys {\\n" + "".join(
-    f'    const val {name} = "{value}"\\n' for name, value in rhythm_keys.items()
-) + "}\\n"
+keys_source = "package com.example.ecgsimulator\n\n// Stable domain identifiers; persisted/display values remain backward-compatible.\ninternal object EcgRhythmKeys {\n" + "".join(
+    f'    const val {name} = "{value}"\n' for name, value in rhythm_keys.items()
+) + "}\n"
 keys_path.write_text(keys_source, encoding="utf-8")
 
 for source_path in (models_path, engine_path):
