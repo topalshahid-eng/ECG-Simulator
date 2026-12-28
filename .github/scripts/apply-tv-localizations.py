@@ -133,6 +133,34 @@ tv_ui = '''                if (tvMode) {
                         }
                     }'''
 ui = ui[:start] + tv_ui + ui[end:]
+# On the phone, keep the extra-lead picker but remove its separate preview trace.
+old_extra_block = '''                    Text("${tr("Выбранное отведение", language)}: $selectedLead", color = Color.LightGray, fontSize = 12.sp)
+                    Box(Modifier.fillMaxWidth().pointerInput(selectedLead) {
+                        detectTapGestures(onDoubleTap = { expandedLead = selectedLead })
+                    }) {
+                        ResponsiveEcgTrace(settings, selectedLead, running, displayStyle, traceSimulationTimeMs, language, expanded = false, simulationTimeFractionMs = traceSimulationTimeFractionMs)
+                    }
+                    Text(tr("Дополнительные отведения", language), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        extraLeads.forEach { lead ->
+                            FilterChip(selected = selectedLead == lead, onClick = { selectedLead = lead }, modifier = Modifier.height(29.dp), label = { Text(lead, fontSize = 10.sp) })
+                        }
+                    }'''
+new_extra_block = '''                    Text(tr("Дополнительные отведения", language), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        extraLeads.forEach { lead ->
+                            FilterChip(
+                                selected = selectedLead == lead,
+                                onClick = {
+                                    selectedLead = lead
+                                    expandedLead = lead
+                                },
+                                modifier = Modifier.height(29.dp),
+                                label = { Text(lead, fontSize = 10.sp) }
+                            )
+                        }
+                    }'''
+ui = replace_once(ui, old_extra_block, new_extra_block, "phone extra-lead preview removal and fullscreen selection")
 ui_path.write_text(ui, encoding="utf-8")
 
 # Extend the secondary display controller to carry and render six selected leads.
