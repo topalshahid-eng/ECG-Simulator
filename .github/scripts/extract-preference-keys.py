@@ -89,6 +89,6 @@ class EcgPreferenceKeysTest {
         assertEquals("language", EcgPreferenceKeys.LANGUAGE)
     }
 }
-'''.replace("import org.junit.Assert.assertEquals\nimport org.junit.Assert.assertEquals\n","import org.junit.Assert.assertEquals\n"), encoding="utf-8")
+'''.replace("import org.junit.Assert.assertEquals\n","import org.junit.Assert.assertEquals\n"), encoding="utf-8")
 
 print(f"Extracted {len(keys)} stable preference identifiers into {out}")
