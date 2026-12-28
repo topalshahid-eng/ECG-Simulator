@@ -18,10 +18,9 @@ if end < 0:
 s = s[:start] + s[end + len("\n                        }"):]
 
 # Insert metrics immediately before the closing brace of the left selector row.
-dorsal_label = 'label = { Text("Дорс.", fontSize = 9.sp) }'
-dorsal_at = s.find(dorsal_label)
+dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
 if dorsal_at < 0:
-    raise SystemExit("Dorsal selector chip not found")
+    raise SystemExit("Dorsal selector mode not found")
 close_marker = "\\n                            }"
 close_at = s.find(close_marker, dorsal_at)
 if close_at < 0:
