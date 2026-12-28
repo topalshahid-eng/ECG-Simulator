@@ -8,7 +8,7 @@ s = ui.read_text(encoding="utf-8")
 
 # Remove any legacy standalone metric strip.
 metric_start = "                BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned {"
-start = s.find(metric_start)
+start = s.rfind(metric_start)
 if start >= 0:
     lead_grid = "                        LeadGrid(activeLeadSet"
     end = s.find(lead_grid, start)
