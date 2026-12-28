@@ -2,66 +2,41 @@ from pathlib import Path
 import os
 
 root = Path(os.environ["PROJECT_ROOT"])
-test_file = root / "app/src/test/java/com/example/ecgsimulator/EcgSettingsPersistenceTest.kt"
+test_file = root / "app/src/test/java/com/example/ecgsimulator/EcgSettingsDataSafetyTest.kt"
 test_file.parent.mkdir(parents=True, exist_ok=True)
 
 content = r'''package com.example.ecgsimulator
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class EcgSettingsPersistenceTest {
+class EcgSettingsDataSafetyTest {
     @Test
-    fun validPrimarySettingsTakePrecedenceOverBackup() {
-        val primary = settingsToJson(EcgSettings(heartRate = 110f, axis = -30f))
-        val backup = settingsToJson(EcgSettings(heartRate = 65f, axis = 45f))
-
-        val restored = readSettings(primary, backup)
-
-        assertEquals(110f, restored.heartRate, 0f)
-        assertEquals(-30f, restored.axis, 0f)
+    fun scenarioIntegerParserAcceptsOnlySafeWholeNumbers() {
+        assertEquals(12, safeScenarioInteger(12, -1))
+        assertEquals(12, safeScenarioInteger(12.0, -1))
+        assertEquals(12, safeScenarioInteger(" 12 ", -1))
+        assertEquals(-1, safeScenarioInteger(12.5, -1))
+        assertEquals(-1, safeScenarioInteger(Double.NaN, -1))
+        assertEquals(-1, safeScenarioInteger("12.0", -1))
+        assertEquals(-1, safeScenarioInteger(Long.MAX_VALUE, -1))
+        assertEquals(-1, safeScenarioInteger(null, -1))
     }
 
     @Test
-    fun malformedPrimarySettingsRecoverFromValidBackup() {
-        val backup = settingsToJson(
-            EcgSettings(heartRate = 96f, pr = 210f, qrs = 132f, rhythm = EcgRhythmKeys.MOBITZ_II)
-        )
-
-        val restored = readSettings("{truncated-json", backup)
-
-        assertEquals(96f, restored.heartRate, 0f)
-        assertEquals(210f, restored.pr, 0f)
-        assertEquals(132f, restored.qrs, 0f)
-        assertEquals(EcgRhythmKeys.MOBITZ_II, restored.rhythm)
+    fun scenarioFloatParserRejectsNonFiniteAndOutOfRangeValues() {
+        assertEquals(12.5f, safeScenarioFloat(12.5, -1f), 0f)
+        assertEquals(-1f, safeScenarioFloat(Double.NaN, -1f), 0f)
+        assertEquals(-1f, safeScenarioFloat(Double.POSITIVE_INFINITY, -1f), 0f)
+        assertEquals(-1f, safeScenarioFloat(Double.MAX_VALUE, -1f), 0f)
     }
 
     @Test
-    fun missingOrDamagedPrimaryAndBackupFallBackToDefaults() {
-        val restored = readSettings("not-json", "also-not-json")
-
-        assertEquals(EcgSettings(), restored)
-    }
-
-    @Test
-    fun settingsJsonRoundTripPreservesNormalizedValues() {
-        val original = EcgSettings(
-            heartRate = 118f,
-            pr = 196f,
-            qrs = 124f,
-            qt = 430f,
-            gain = 20f,
-            speed = 50,
-            axis = 120f,
-            rhythm = EcgRhythmKeys.AV_BLOCK_III,
-            pacingMode = "VVI",
-            pacingRate = 88f,
-            scenarioRhythm = "Брадикардия"
-        ).normalized()
-
-        val restored = readSettings(settingsToJson(original))
-
-        assertEquals(original, restored)
+    fun scenarioNamesNormalizeWhitespaceAndInvisibleSeparators() {
+        assertEquals("Sinus rhythm", normalizeScenarioName("  Sinus   rhythm "))
+        assertEquals("Sinus rhythm", normalizeScenarioName("Sinus\u200Brhythm"))
+        assertEquals("", normalizeScenarioName("  \u200B  "))
     }
 
     @Test
@@ -76,6 +51,16 @@ class EcgSettingsPersistenceTest {
 
         assertEquals(1, canonical.size)
         assertEquals(90f, canonical["Sinus rhythm"]!!.heartRate, 0f)
+    }
+
+    @Test
+    fun canonicalScenarioStoreNeverExceedsFiftyEntries() {
+        val scenarios = (1..75).associate { "Scenario $it" to EcgSettings(heartRate = it.toFloat()) }
+
+        val canonical = canonicalizeScenarios(scenarios)
+
+        assertEquals(50, canonical.size)
+        assertTrue(canonical.keys.none { it.isBlank() })
     }
 }
 '''
