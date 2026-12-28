@@ -41,10 +41,6 @@ edit(ui, """            modifier = Modifier.height(30.dp).width(62.dp),
 edit(ui, """            modifier = Modifier.size(width = 30.dp, height = 30.dp),
 """, """            modifier = Modifier.size(width = 28.dp, height = 28.dp),
 """)
-# Metrics cards become shorter in landscape.
-edit(ui, """        .heightIn(min = 32.dp)
-""", """        .heightIn(min = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) 26.dp else 32.dp)
-""")
 # Compact the six category selector and summary line.
 picker = "app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt"
 edit(picker, "import androidx.compose.ui.unit.sp\n", "import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.platform.LocalConfiguration\nimport android.content.res.Configuration\n")
@@ -74,6 +70,9 @@ edit(picker, """                                        Text(scenarioText(shortT
 """)
 # 12 leads: four columns on normal landscape phone widths and shorter sweep panels.
 canvas = "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
+edit(canvas, """        .heightIn(min = 32.dp)
+""", """        .heightIn(min = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) 26.dp else 32.dp)
+""")
 edit(canvas, "import androidx.compose.ui.platform.LocalDensity\n", "import androidx.compose.ui.platform.LocalDensity\nimport androidx.compose.ui.platform.LocalConfiguration\nimport android.content.res.Configuration\n")
 edit(canvas, """        val fontScale = LocalDensity.current.fontScale
         val widthColumns = when {
