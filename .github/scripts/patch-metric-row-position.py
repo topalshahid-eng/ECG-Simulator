@@ -30,7 +30,7 @@ metrics = """
                                 } else {
                                     MetricCard("⚙", "•••", "", Modifier.width(42.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))
                                 }"""
-s = s.replace(target, metrics + target, 1)
+s = s[:selector_close] + metrics + "\\n" + s[selector_close:]
 
 # Capture the full combined row as the top boundary for ECG photo export.
 old = "Modifier.weight(1f).horizontalScroll(rememberScrollState()),"
