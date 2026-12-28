@@ -11,7 +11,7 @@ slot_marker = "val slots = ((maxWidth + 4.dp) / 64.dp).toInt()"
 slot_at = s.find(slot_marker)
 if slot_at < 0:
     raise SystemExit("Metric strip slot calculation not found")
-metric_start = s.rfind("BoxWithConstraints(", 0, slot_at)
+metric_start = s.rfind("BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned {", 0, slot_at)
 if metric_start < 0:
     raise SystemExit("Metric strip BoxWithConstraints start not found")
 lead_grid_at = s.find("LeadGrid(activeLeadSet", slot_at)
