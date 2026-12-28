@@ -1,5 +1,7 @@
 from pathlib import Path
-p=Path("app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt")
+import os
+root=Path(os.environ["PROJECT_ROOT"])
+p=root / "app/src/main/java/com/example/ecgsimulator/ScenarioPicker.kt"
 s=p.read_text(encoding="utf-8")
 start=s.index("@Composable\ninternal fun ScenarioPicker(")
 end=s.index("\ninternal fun scenarioSelections(", start)
