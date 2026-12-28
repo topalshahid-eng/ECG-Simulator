@@ -22,29 +22,65 @@ if metric_end < 0:
     raise SystemExit("Metric strip closing brace not found")
 s = s[:metric_start] + s[metric_end + 1:]
 
-# Add selected metrics to the existing 12 / Right / Dorsal selector row.
-dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
-if dorsal_at < 0:
-    raise SystemExit("Dorsal selector not found after removing only the metric strip")
-chip_end = s.find("\n                                )", dorsal_at)
-if chip_end < 0:
-    raise SystemExit("Dorsal selector chip end not found")
-row_end = s.find("\n                            }", chip_end)
-if row_end < 0:
-    raise SystemExit("Lead selector row end not found")
-
-cards = """
+# Restore the lead-set controls if the compact-layout patch omitted them; otherwise append cards.
+if 'selected = leadDisplayMode == "standard"' not in s:
+    lead_grid_at = s.find("LeadGrid(activeLeadSet")
+    if lead_grid_at < 0:
+        raise SystemExit("Main LeadGrid insertion point not found")
+    row = """                        Row(
+                            Modifier.fillMaxWidth()
+                                .onGloballyPositioned {
+                                    val location = IntArray(2)
+                                    composeView.getLocationInWindow(location)
+                                    screenshotTop = (it.positionInWindow().y - location[1]).roundToInt()
+                                }
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterChip(
+                                selected = leadDisplayMode == "standard",
+                                onClick = { leadDisplayMode = "standard" },
+                                modifier = Modifier.height(if (compactLandscape) 21.dp else 28.dp),
+                                label = { Text("12", fontSize = 9.sp) }
+                            )
+                            FilterChip(
+                                selected = leadDisplayMode == "right",
+                                onClick = { leadDisplayMode = "right" },
+                                modifier = Modifier.height(if (compactLandscape) 21.dp else 28.dp),
+                                label = { Text("Правые", fontSize = 9.sp) }
+                            )
+                            FilterChip(
+                                selected = leadDisplayMode == "dorsal",
+                                onClick = { leadDisplayMode = "dorsal" },
+                                modifier = Modifier.height(if (compactLandscape) 21.dp else 28.dp),
+                                label = { Text("Дорс.", fontSize = 9.sp) }
+                            )
+                            orderedSelectedMetrics.forEach { metric ->
+                                MetricCard(metric.title, metric.value, metric.unit, Modifier.width(48.dp), metric.color)
+                            }
+                            MetricCard(
+                                if (orderedSelectedMetrics.size > 5) "Ещё" else "⚙",
+                                if (orderedSelectedMetrics.size > 5) "+${orderedSelectedMetrics.size - 5}" else "•••",
+                                "",
+                                Modifier.width(42.dp).clickable { metricPickerExpanded = true },
+                                Color(0xFF72E8D0)
+                            )
+                        }
+"""
+    s = s[:lead_grid_at] + row + s[lead_grid_at:]
+else:
+    dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
+    chip_end = s.find("\n                                )", dorsal_at)
+    row_end = s.find("\n                            }", chip_end)
+    if dorsal_at < 0 or chip_end < 0 or row_end < 0:
+        raise SystemExit("Existing selector row boundaries not found")
+    cards = """
                                 orderedSelectedMetrics.forEach { metric ->
                                     MetricCard(metric.title, metric.value, metric.unit, Modifier.width(48.dp), metric.color)
                                 }
-                                MetricCard(
-                                    if (orderedSelectedMetrics.size > 5) "Ещё" else "⚙",
-                                    if (orderedSelectedMetrics.size > 5) "+${orderedSelectedMetrics.size - 5}" else "•••",
-                                    "",
-                                    Modifier.width(42.dp).clickable { metricPickerExpanded = true },
-                                    Color(0xFF72E8D0)
-                                )"""
-s = s[:row_end] + cards + s[row_end:]
+                                MetricCard("⚙", "•••", "", Modifier.width(42.dp).clickable { metricPickerExpanded = true }, Color(0xFF72E8D0))"""
+    s = s[:row_end] + cards + s[row_end:]
 
 # Keep screenshot cropping aligned with the single combined row.
 old = "Modifier.weight(1f).horizontalScroll(rememberScrollState()),"
