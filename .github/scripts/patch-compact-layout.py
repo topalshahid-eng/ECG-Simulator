@@ -57,7 +57,7 @@ edit(picker, """            Row(Modifier.fillMaxWidth(), horizontalArrangement =
 """, """            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactLandscape) 3.dp else 5.dp)) {
 """)
 edit(picker, """                                modifier = Modifier.fillMaxWidth(),
-""", """                                modifier = Modifier.fillMaxWidth().then(if (compactLandscape) Modifier.height(28.dp) else Modifier),
+""", """                                modifier = Modifier.fillMaxWidth().then(if (compactLandscape) Modifier.heightIn(min = 28.dp, max = 28.dp) else Modifier),
 """)
 edit(picker, """                                        Text(scenarioText(shortTitles[index], language), fontSize = 10.sp, maxLines = 1)
                                         Text(
