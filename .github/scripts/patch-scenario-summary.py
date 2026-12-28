@@ -15,7 +15,10 @@ picker.write_text(p2, encoding="utf-8")
 
 s = ui.read_text(encoding="utf-8")
 call_old = "                    rhythm = settings.rhythm,"
-call_new = "                    scenarioSummary = scenarioSummaryText(scenarioSelections(settings), language),"
+call_new = """                    scenarioSummary = "\${tr("Текущая комбинация", language)}: " + scenarioSelections(settings).mapIndexedNotNull { index, value ->
+                        value.takeIf { it.isNotBlank() && it !in setOf("Без блокады", "Без дополнительных изменений", "Без электролитных изменений", "Без стимуляции") }
+                            ?.let { "\${tr(listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")[index], language)}: \${tr(it.removeSuffix("*"), language)}" }
+                    }.joinToString(" · ").ifBlank { tr("Базовый синусовый ритм", language) },"""
 if s.count(call_old) != 1:
     raise SystemExit(f"MonitorTopBar rhythm argument expected once, found {s.count(call_old)}")
 s = s.replace(call_old, call_new, 1)
@@ -32,24 +35,5 @@ if s.count(text_old) != 1:
     raise SystemExit(f"Sinus/rhythm subtitle expected once, found {s.count(text_old)}")
 s = s.replace(text_old, text_new, 1)
 
-helper = r'''
-internal fun scenarioSummaryText(selected: List<String>, language: String): String {
-    val shortTitles = listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")
-    val details = selected.mapIndexedNotNull { index, value ->
-        value.takeIf {
-            it.isNotBlank() && it !in setOf(
-                "Без блокады", "Без дополнительных изменений",
-                "Без электролитных изменений", "Без стимуляции"
-            )
-        }?.let { "${tr(shortTitles[index], language)}: ${tr(it.removeSuffix("*"), language)}" }
-    }.joinToString(" · ").ifBlank { tr("Базовый синусовый ритм", language) }
-    return "${tr("Текущая комбинация", language)}: $details"
-}
-
-'''
-anchor = "@Composable\ninternal fun MonitorTopBar("
-if s.count(anchor) != 1:
-    raise SystemExit("MonitorTopBar declaration anchor not found exactly once")
-s = s.replace(anchor, helper + anchor, 1)
 ui.write_text(s, encoding="utf-8")
 print("Moved the current rhythm-combination summary into the first toolbar row and removed the old Sinus rhythm subtitle.")
