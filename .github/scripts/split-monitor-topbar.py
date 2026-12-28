@@ -20,6 +20,7 @@ if start < 0:
 block = source[start:].rstrip() + "\n"
 header = """package com.example.ecgsimulator
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
