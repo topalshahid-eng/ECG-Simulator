@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import androidx.compose.runtime.saveable.SaverScope
 
 class EcgSettingsSaverRoundTripTest {
     @Test
@@ -51,7 +52,10 @@ class EcgSettingsSaverRoundTripTest {
             scenarioPacing = "VVI"
         )
 
-        val encoded = EcgSettingsSaver.save(original)
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
+        val encoded = with(scope) { EcgSettingsSaver.save(original) }
         assertNotNull("Saver must encode settings", encoded)
         val restored = EcgSettingsSaver.restore(encoded!!)
         assertEquals("Restored settings must match the saved settings", original, restored)
@@ -60,7 +64,10 @@ class EcgSettingsSaverRoundTripTest {
     @Test
     fun displayStyleSaverRoundTripsBothSupportedModes() {
         for (style in DisplayStyle.values()) {
-            val encoded = DisplayStyleSaver.save(style)
+            val scope = object : SaverScope {
+                override fun canBeSaved(value: Any): Boolean = true
+            }
+            val encoded = with(scope) { DisplayStyleSaver.save(style) }
             assertNotNull(encoded)
             assertEquals(style, DisplayStyleSaver.restore(encoded!!))
         }
