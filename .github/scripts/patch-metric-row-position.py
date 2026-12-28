@@ -23,6 +23,7 @@ s = s[:start] + s[end:]
 # Insert metric cards before the closing brace of the lead-selector scroller.
 dorsal_at = s.find('selected = leadDisplayMode == "dorsal"')
 if dorsal_at < 0:
+    print("DEBUG_SELECTOR_LINES", [line.strip() for line in s.splitlines() if "leadDisplayMode" in line or "Дорс" in line][:40])
     raise SystemExit("Dorsal lead selector not found")
 chip_end = s.find("\\n                                )", dorsal_at)
 if chip_end < 0:
