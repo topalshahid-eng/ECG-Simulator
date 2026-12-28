@@ -72,6 +72,19 @@ jobs:
             ${{ env.PROJECT_ROOT }}/app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt
           if-no-files-found: error
           retention-days: 3
+      - name: Package complete patched source project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$(dirname "$PROJECT_ROOT")"
+          zip -qr "$GITHUB_WORKSPACE/ECG-Simulator-1.1.162-source-project.zip" "$(basename "$PROJECT_ROOT")" -x '*/.gradle/*' '*/build/*'
+      - name: Upload complete source project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.162-source-project
+          path: ECG-Simulator-1.1.162-source-project.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
