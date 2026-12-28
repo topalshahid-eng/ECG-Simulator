@@ -21,6 +21,7 @@ on:
       - '.github/scripts/split-metric-models.py'
       - '.github/scripts/split-lead-display-models.py'
       - '.github/scripts/add-rhythm-key-tests.py'
+      - '.github/scripts/add-typed-rhythm-identities.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
@@ -125,6 +126,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/add-rhythm-key-tests.py
+      - name: Add typed rhythm identities with legacy-label compatibility
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/add-typed-rhythm-identities.py
       - name: Add saved-state round-trip regression tests
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
