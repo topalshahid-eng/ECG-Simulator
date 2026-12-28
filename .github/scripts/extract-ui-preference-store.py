@@ -62,7 +62,7 @@ internal class EcgUiPreferenceStore(private val preferences: SharedPreferences) 
         )
     }.getOrDefault(DisplayStyle.MONITOR)
 
-    fun readLead(key: String, default: String, validLeads: Set<String>): String =
+    fun readLead(key: String, default: String, validLeads: Collection<String>): String =
         (preferences.getString(key, default) ?: default).takeIf { it in validLeads } ?: default
 
     fun readTvShowAllLeads(): Boolean =
@@ -71,7 +71,7 @@ internal class EcgUiPreferenceStore(private val preferences: SharedPreferences) 
     fun readTvLocalizationId(): String =
         preferences.getString(EcgPreferenceKeys.UI_TV_LOCALIZATION_ID, "") ?: ""
 
-    fun readLanguage(supportedLanguages: Set<String>): String =
+    fun readLanguage(supportedLanguages: Collection<String>): String =
         (preferences.getString(EcgPreferenceKeys.LANGUAGE, "Русский") ?: "Русский")
             .takeIf { it in supportedLanguages } ?: "Русский"
 }
