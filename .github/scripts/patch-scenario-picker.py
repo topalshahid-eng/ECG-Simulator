@@ -23,7 +23,7 @@ internal fun ScenarioPicker(
     var expandedGroup by remember { mutableStateOf<Int?>(null) }
     val dominant = selected.indexOfFirst { scenarioIsDominant(it) }
     val priority = listOf(0, 1, 3, 4, 5, 2)
-    val shortTitles = listOf("Ритм", "Проводимость", "ЭОС", "Морфология", "Электролиты", "Стимуляция")
+    val shortTitles = listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
         Text(
             "${scenarioText("Текущая комбинация", language)}: " +
@@ -37,8 +37,8 @@ internal fun ScenarioPicker(
                 }.joinToString(" · ").ifBlank { "Базовый синусовый ритм" },
             color = Color(0xFF72E8D0), fontSize = 10.sp, maxLines = 2
         )
-        scenarioGroups.indices.toList().chunked(3).forEach { rowGroups ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        scenarioGroups.indices.toList().chunked(6).forEach { rowGroups ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 rowGroups.forEach { index ->
                     val group = scenarioGroups[index]
                     val overridingIndex = if (dominant >= 0 && dominant != index &&
@@ -69,10 +69,10 @@ internal fun ScenarioPicker(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = {
                                     Column {
-                                        Text(scenarioText(shortTitles[index], language), fontSize = 10.sp, maxLines = 1)
+                                        Text(scenarioText(shortTitles[index], language), fontSize = 8.sp, maxLines = 1)
                                         Text(
                                             scenarioText(selected[index].removeSuffix("*"), language),
-                                            fontSize = 8.sp, maxLines = 1, color = Color(0xFF72E8D0)
+                                            fontSize = 6.sp, maxLines = 1, color = Color(0xFF72E8D0)
                                         )
                                     }
                                 },
