@@ -15,10 +15,10 @@ picker.write_text(p2, encoding="utf-8")
 
 s = ui.read_text(encoding="utf-8")
 call_old = "                    rhythm = settings.rhythm,"
-call_new = """                    scenarioSummary = "\${tr("Текущая комбинация", language)}: " + scenarioSelections(settings).mapIndexedNotNull { index, value ->
+call_new = '''                    scenarioSummary = "Текущая комбинация: " + scenarioSelections(settings).mapIndexedNotNull { index, value ->
                         value.takeIf { it.isNotBlank() && it !in setOf("Без блокады", "Без дополнительных изменений", "Без электролитных изменений", "Без стимуляции") }
-                            ?.let { "\${tr(listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")[index], language)}: \${tr(it.removeSuffix("*"), language)}" }
-                    }.joinToString(" · ").ifBlank { tr("Базовый синусовый ритм", language) },"""
+                            ?.let { "${listOf("Ритм", "Провод.", "ЭОС", "Морф.", "Электр.", "Стим.")[index]}: ${it.removeSuffix("*")}" }
+                    }.joinToString(" · "),'''
 if s.count(call_old) != 1:
     raise SystemExit(f"MonitorTopBar rhythm argument expected once, found {s.count(call_old)}")
 s = s.replace(call_old, call_new, 1)
