@@ -6,6 +6,7 @@ on:
       - '.github/workflows/build-162.yml'
       - '.github/scripts/apply-tv-localizations.py'
       - '.github/scripts/patch-scenario-picker.py'
+      - '.github/scripts/patch-scenario-summary.py'
       - '.github/scripts/patch-ecg-screenshot.py'
       - '.github/scripts/patch-compact-layout.py'
       - '.github/scripts/patch-metric-row-position.py'
@@ -38,6 +39,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/patch-scenario-picker.py
+      - name: Move current scenario summary into monitor toolbar
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/patch-scenario-summary.py
       - name: Add ECG screenshot capture button
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
