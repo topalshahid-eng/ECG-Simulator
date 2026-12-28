@@ -8,6 +8,7 @@ on:
       - '.github/scripts/patch-scenario-picker.py'
       - '.github/scripts/patch-ecg-screenshot.py'
       - '.github/scripts/patch-compact-layout.py'
+      - '.github/scripts/patch-responsive-grid-scale.py'
 permissions:
   contents: read
 jobs:
@@ -43,6 +44,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/patch-compact-layout.py
+      - name: Match ECG waveform scale to adaptive grid in every lead mode
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/patch-responsive-grid-scale.py
       - name: Upload source for ECG photo-region inspection
         uses: actions/upload-artifact@v4
         with:
