@@ -18,12 +18,15 @@ if end < 0:
 s = s[:start] + s[end + len("\n                        }"):]
 
 # Insert metrics immediately before the closing brace of the left selector row.
-right_at = s.find("val nextSpeed = if (settings.speed")
-if right_at < 0:
-    raise SystemExit("Right-side speed/gain controls not found")
-selector_close = s.rfind("}", 0, right_at)
-if selector_close < 0:
-    raise SystemExit("Lead selector row closing brace not found")
+dorsal_label = 'label = { Text("Дорс.", fontSize = 9.sp) }'
+dorsal_at = s.find(dorsal_label)
+if dorsal_at < 0:
+    raise SystemExit("Dorsal selector chip not found")
+close_marker = "\\n                            }"
+close_at = s.find(close_marker, dorsal_at)
+if close_at < 0:
+    raise SystemExit("End of lead selector row not found")
+selector_close = close_at + len(close_marker) - 1
 metrics = """
                                 orderedSelectedMetrics.forEach { metric ->
                                     MetricCard(metric.title, metric.value, metric.unit, Modifier.width(58.dp), metric.color)
