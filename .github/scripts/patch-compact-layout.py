@@ -16,7 +16,8 @@ edit(ui, "    val context = LocalContext.current\n", "    val context = LocalCon
 edit(ui, """                .verticalScroll(rememberScrollState())
                     .padding(5.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
-""", """                    .padding(if (compactLandscape) 2.dp else 5.dp),
+""", """                .verticalScroll(rememberScrollState())
+                    .padding(if (compactLandscape) 2.dp else 5.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 4.dp)
 """)
 # The metric strip is intentionally compact in landscape so it remains visible above the 12-lead grid.
