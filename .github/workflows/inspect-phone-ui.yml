@@ -17,9 +17,11 @@ jobs:
           unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d source
           ROOT="$(dirname "$(find source -name settings.gradle.kts -print -quit)")"
           UI="$ROOT/app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
+          echo '--- ECG WAVEFORMS MATCHES ---'
+          grep -n -i -C 8 'ECG waveforms' "$UI" || true
           echo '--- STATE ---'
           sed -n '185,225p' "$UI"
           echo '--- DISPLAY AND EXTRA LEADS ---'
-          sed -n '630,690p' "$UI"
+          sed -n '580,730p' "$UI"
           echo '--- EXPANDED LEAD ---'
           grep -n -E 'expandedLead|ResponsiveEcgTrace' "$UI"
