@@ -23,6 +23,7 @@ rep('import androidx.compose.ui.platform.LocalContext\n', '''import androidx.com
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionInWindow
 ''')
 rep('import androidx.compose.ui.unit.sp\n', 'import androidx.compose.ui.unit.sp\nimport kotlin.math.roundToInt\n')
 rep('    val context = LocalContext.current\n', '''    val context = LocalContext.current
@@ -82,7 +83,9 @@ rep('''                    onSettings = { parametersExpanded = !parametersExpand
 ''')
 rep('''                BoxWithConstraints(Modifier.fillMaxWidth()) {
 ''', '''                BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned {
-                    screenshotTop = it.positionInRoot().y.roundToInt()
+                    val location = IntArray(2)
+                    composeView.getLocationInWindow(location)
+                    screenshotTop = (it.positionInWindow().y - location[1]).roundToInt()
                 }) {
 ''')
 rep('''                    Column(
@@ -90,7 +93,9 @@ rep('''                    Column(
                             .background(Color(0xFF07131C), RoundedCornerShape(12.dp))
 ''', '''                    Column(
                         Modifier.fillMaxWidth().onGloballyPositioned {
-                            screenshotBottom = (it.positionInRoot().y + it.size.height).roundToInt()
+                            val location = IntArray(2)
+                            composeView.getLocationInWindow(location)
+                            screenshotBottom = (it.positionInWindow().y + it.size.height - location[1]).roundToInt()
                         }
                             .background(Color(0xFF07131C), RoundedCornerShape(12.dp))
 ''')
