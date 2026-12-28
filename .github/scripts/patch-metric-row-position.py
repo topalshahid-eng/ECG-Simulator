@@ -18,10 +18,9 @@ if end < 0:
 s = s[:start] + s[end + len("\n                        }"):]
 
 # Insert metrics immediately before the closing brace of the left selector row.
-right_controls = "Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {"
-right_at = s.find(right_controls)
+right_at = s.find("val nextSpeed = if (settings.speed")
 if right_at < 0:
-    raise SystemExit("Right-side speed/gain controls row not found")
+    raise SystemExit("Right-side speed/gain controls not found")
 selector_close = s.rfind("}", 0, right_at)
 if selector_close < 0:
     raise SystemExit("Lead selector row closing brace not found")
