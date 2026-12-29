@@ -50,8 +50,8 @@ test_add = """
             scenarioMorphology = "БЛНПГ"
         )
         val mapped = settings.selectedScenarioOptionIdsByGroup()
-        assertFalse(mapped.containsKey(EcgScenarioGroupId.RHYTHM))
-        assertFalse(mapped.containsKey(EcgScenarioGroupId.AXIS))
+        assertEquals(false, mapped.containsKey(EcgScenarioGroupId.RHYTHM))
+        assertEquals(false, mapped.containsKey(EcgScenarioGroupId.AXIS))
         assertEquals("AV-блокада I", mapped[EcgScenarioGroupId.CONDUCTION]?.legacyLabel)
         assertEquals("БЛНПГ", mapped[EcgScenarioGroupId.MORPHOLOGY]?.legacyLabel)
     }
