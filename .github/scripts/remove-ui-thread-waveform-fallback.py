@@ -85,6 +85,25 @@ tests = tests.replace(
     'assertTrue("Test profile unexpectedly used before worker completion", coldValue != 7f)',
     'assertEquals("A cold cache must not synthesize a waveform on the caller thread", 0f, coldValue, 0.00001f)'
 )
+
+# Failure and observer tests must respect the asynchronous cold-cache contract.
+tests = tests.replace(
+    '        val expected = ecgWave(phase, EcgSettings().normalized(), "II", false, false, 21)\\n',
+    ''
+)
+tests = tests.replace(
+    'assertEquals(expected, cache.sample(phase, 21), 0.00001f)',
+    'assertEquals("Failed profile must not trigger caller-thread synthesis", 0f, cache.sample(phase, 21), 0.00001f)'
+)
+tests = tests.replace(
+    'assertEquals(expected, cache.sample(0.41f, 34), 0.00001f)',
+    'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 34), 0.00001f)'
+)
+tests = tests.replace(
+    'assertEquals(expected, cache.sample(0.41f, 33), 0.00001f)',
+    'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 33), 0.00001f)',
+    1
+)
 tests = tests.replace(
     "fun cacheMissEvaluatesRequestedPointImmediatelyAndWarmsOffThread()",
     "fun cacheMissReturnsWithoutSynthesisAndWarmsOffThread()"
