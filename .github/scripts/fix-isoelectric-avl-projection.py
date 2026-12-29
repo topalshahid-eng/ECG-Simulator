@@ -42,5 +42,30 @@ t = t.replace(
     'val leadII = ecgWave(0.50f, settings, "II", vt = false, af = false, beatNo = 0)\n        assertTrue("aVL should remain small near its isoelectric axis", kotlin.math.abs(qrsAtPeak) < kotlin.math.abs(leadII) * 0.20f)'
 )
 test.write_text(t, encoding="utf-8")
+
+legacy_test = root / "app/src/test/java/com/example/ecgsimulator/CalibrationAndAvlTest.kt"
+legacy_source = legacy_test.read_text(encoding="utf-8")
+old_test = """    @Test
+    fun normalAxisKeepsAvlQrsSmallAndPositiveInsteadOfFlatOrInverted() {
+        val settings = EcgSettings(axis = 60f, rhythm = "Синусовый ритм", finding = "Без дополнительных изменений")
+        val scale = leadScale("aVL", settings.axis)
+        val signalAtRPeak = ecgWave(0.50f, settings, "aVL", vt = false, af = false, beatNo = 0)
+        assertTrue("aVL projection should retain a small positive QRS", scale >= 0.25f)
+        assertTrue("Normal aVL R peak should be positive", signalAtRPeak > 0.05f)
+    }"""
+new_test = """    @Test
+    fun normalAxisKeepsAvlNearIsoelectricAtSixtyDegrees() {
+        val settings = EcgSettings(axis = 60f, rhythm = "Синусовый ритм", finding = "Без дополнительных изменений")
+        val scale = leadScale("aVL", settings.axis)
+        val signalAtRPeak = ecgWave(0.50f, settings, "aVL", vt = false, af = false, beatNo = 0)
+        val leadIIRPeak = ecgWave(0.50f, settings, "II", vt = false, af = false, beatNo = 0)
+        assertTrue("aVL projection should be near zero at a +60-degree axis", kotlin.math.abs(scale) < 0.001f)
+        assertTrue("Normal aVL QRS should remain small near its isoelectric axis", kotlin.math.abs(signalAtRPeak) < kotlin.math.abs(leadIIRPeak) * 0.20f)
+    }"""
+if old_test in legacy_source:
+    legacy_source = legacy_source.replace(old_test, new_test, 1)
+elif "fun normalAxisKeepsAvlNearIsoelectricAtSixtyDegrees()" not in legacy_source:
+    raise SystemExit("Expected legacy aVL assertion was not found; no legacy test changes made")
+legacy_test.write_text(legacy_source, encoding="utf-8")
 canvas.write_text(source, encoding="utf-8")
 print("Removed the non-physiologic aVL projection floor; extended Einthoven checks to +60 degrees and corrected the aVL regression expectations.")
