@@ -74,11 +74,17 @@ for old, new in replacements:
             raise SystemExit("ScenarioPicker expected expression missing: " + old)
         s = s.replace(old, new, 1)
 # The apply-selection core also determines dominance from its typed selection snapshot.
-old = "val dominant = selected.indexOfFirst { scenarioIsDominant(it) }"
-new = "val dominant = selectedOptionIds.indexOfFirst { scenarioIsDominant(it) }"
+old = """    val dominant = selected.indexOfFirst { scenarioIsDominant(it) }
+    val selectedOptionIds = selected.mapIndexed { index, option ->
+        EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.values()[index], option)
+    }"""
+new = """    val selectedOptionIds = selected.mapIndexed { index, option ->
+        EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.values()[index], option)
+    }
+    val dominant = selectedOptionIds.indexOfFirst { scenarioIsDominant(it) }"""
 if new not in s:
     if old not in s:
-        raise SystemExit("Apply-selection dominance expression missing")
+        raise SystemExit("Apply-selection typed selection block did not match")
     s = s.replace(old, new, 1)
 picker.write_text(s, encoding="utf-8")
 
