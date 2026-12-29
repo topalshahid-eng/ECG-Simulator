@@ -1,1 +1,2 @@
 QRS audio clock reset regression update
+QRS clock reset patch is now wired into CI.
