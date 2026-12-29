@@ -2,136 +2,127 @@ from pathlib import Path
 import os
 
 root = Path(os.environ["PROJECT_ROOT"])
-engine = root / "app/src/main/java/com/example/ecgsimulator/EcgEngine.kt"
-ui = root / "app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
-source = engine.read_text(encoding="utf-8")
+main = root / "app/src/main/java/com/example/ecgsimulator/EcgWaveformCache.kt"
+test = root / "app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheTest.kt"
 
-helper = """
-internal data class SimulationClockAdvance(
-    val timeMs: Long,
-    val fractionalNanos: Long
-)
-
-/**
- * Advances the ECG display clock without dropping sub-millisecond frame time.
- * elapsedNanos is bounded to one second to prevent a resumed/stalled frame
- * from making the trace jump across a large section of paper.
- */
-internal fun advanceSimulationClock(
-    currentTimeMs: Long,
-    fractionalNanos: Long,
-    elapsedNanos: Long
-): SimulationClockAdvance {
-    val safeFraction = fractionalNanos.coerceIn(0L, 999_999L)
-    val safeElapsed = elapsedNanos.coerceIn(0L, 1_000_000_000L)
-    val accumulated = safeFraction + safeElapsed
-    return SimulationClockAdvance(
-        timeMs = safeAdvanceSimulationTime(currentTimeMs, accumulated / 1_000_000L),
-        fractionalNanos = accumulated % 1_000_000L
+source = main.read_text()
+if "ArrayBlockingQueue" not in source:
+    source = source.replace(
+        "import java.util.concurrent.ConcurrentHashMap\nimport java.util.concurrent.Executors",
+        "import java.util.concurrent.ArrayBlockingQueue\n"
+        "import java.util.concurrent.ConcurrentHashMap\n"
+        "import java.util.concurrent.ThreadPoolExecutor\n"
+        "import java.util.concurrent.TimeUnit"
     )
-}
-
-"""
-marker = "internal fun pacingCursorTimeMs("
-if "internal fun advanceSimulationClock(" not in source:
-    if source.count(marker) != 1:
-        raise SystemExit("Cannot locate stable simulation-clock helper insertion point")
-    source = source.replace(marker, helper + marker, 1)
-    engine.write_text(source, encoding="utf-8")
-
-ui_source = ui.read_text(encoding="utf-8")
-old = """      val accumulatedNanos = fractionalNanos + elapsedNanos
-      val nextTraceTimeMs = safeAdvanceSimulationTime(
-          traceSimulationTimeMs.longValue, accumulatedNanos / 1_000_000L
-      )
-      traceSimulationTimeMs.longValue = nextTraceTimeMs
-      fractionalNanos = accumulatedNanos % 1_000_000L
-      traceSimulationTimeFractionMs.floatValue = fractionalNanos / 1_000_000f
-"""
-new = """      val advancedClock = advanceSimulationClock(
-          traceSimulationTimeMs.longValue,
-          fractionalNanos,
-          elapsedNanos
-                )
-                val nextTraceTimeMs = advancedClock.timeMs
-                traceSimulationTimeMs.longValue = nextTraceTimeMs
-                fractionalNanos = advancedClock.fractionalNanos
-                traceSimulationTimeFractionMs.floatValue = fractionalNanos / 1_000_000f
-"""
-if old in ui_source:
-    ui_source = ui_source.replace(old, new, 1)
-elif "advanceSimulationClock(" not in ui_source:
-    raise SystemExit("Could not find exact frame clock accumulator block in EcgUi.kt")
-ui.write_text(ui_source, encoding="utf-8")
-
-test = root / "app/src/test/java/com/example/ecgsimulator/SimulationClockRefreshRateTest.kt"
-test.parent.mkdir(parents=True, exist_ok=True)
-test.write_text("""package com.example.ecgsimulator
-
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
-
-/** Frame-clock precision and recovery checks for the animated ECG paper sweep. */
-class SimulationClockRefreshRateTest {
-    private fun runFrames(frameNanos: Long, frameCount: Int): SimulationClockAdvance {
-        var clock = SimulationClockAdvance(0L, 0L)
-        repeat(frameCount) {
-            clock = advanceSimulationClock(clock.timeMs, clock.fractionalNanos, frameNanos)
-        }
-        return clock
-    }
-
-    @Test
-    fun sixtyHzFramesDoNotLoseFractionalMilliseconds() {
-        val clock = runFrames(16_666_667L, 3_600)
-        val actualNanos = clock.timeMs * 1_000_000L + clock.fractionalNanos
-        val expectedNanos = 16_666_667L * 3_600L
-        assertEquals(expectedNanos, actualNanos)
-        assertEquals(60_000L, clock.timeMs)
-    }
-
-    @Test
-    fun ninetyAndOneHundredTwentyHzProduceTheSameElapsedTime() {
-        val at90Hz = runFrames(11_111_111L, 5_400)
-        val at120Hz = runFrames(8_333_333L, 7_200)
-        val elapsed90 = at90Hz.timeMs * 1_000_000L + at90Hz.fractionalNanos
-        val elapsed120 = at120Hz.timeMs * 1_000_000L + at120Hz.fractionalNanos
-        assertTrue(kotlin.math.abs(elapsed90 - 60_000_000_000L) <= 60_000L)
-        assertTrue(kotlin.math.abs(elapsed120 - 60_000_000_000L) <= 60_000L)
-        assertTrue(kotlin.math.abs(elapsed90 - elapsed120) <= 120_000L)
-    }
-
-    @Test
-    fun irregularFrameDurationsPreserveTheirTotalElapsedTime() {
-        val frames = listOf(8_000_000L, 24_000_000L, 12_500_000L, 16_700_000L, 5_000_000L)
-        var clock = SimulationClockAdvance(0L, 0L)
-        repeat(1_000) {
-            for (delta in frames) {
-                clock = advanceSimulationClock(clock.timeMs, clock.fractionalNanos, delta)
+    old = """        // A small shared pool prevents one worker per ECG lead and keeps heavy
+        // profile generation away from the UI/render thread.
+        private val PROFILE_EXECUTOR = Executors.newFixedThreadPool(2) { task ->
+            Thread(task, "ECG-waveform-cache").apply {
+                isDaemon = true
+                priority = (Thread.NORM_PRIORITY - 1).coerceAtLeast(Thread.MIN_PRIORITY)
             }
+        }"""
+    new = """        // A shared pool prevents one worker per ECG lead. Unlike
+        // Executors.newFixedThreadPool(), this executor has a finite queue:
+        // under a burst of cache misses it rejects excess preparation work
+        // instead of retaining an unbounded backlog. Rejected work is retried
+        // on a later cache lookup; waveform sampling itself remains non-blocking.
+        const val PROFILE_WORKER_COUNT = 2
+        const val PROFILE_QUEUE_CAPACITY = 128
+
+        private val PROFILE_EXECUTOR = createProfileExecutor(
+            PROFILE_WORKER_COUNT,
+            PROFILE_QUEUE_CAPACITY
+        )
+
+        private fun createProfileExecutor(
+            workerCount: Int,
+            queueCapacity: Int
+        ): ThreadPoolExecutor {
+            require(workerCount >= 1)
+            require(queueCapacity >= 1)
+            return ThreadPoolExecutor(
+                workerCount,
+                workerCount,
+                0L,
+                TimeUnit.MILLISECONDS,
+                ArrayBlockingQueue(queueCapacity),
+                { task ->
+                    Thread(task, "ECG-waveform-cache").apply {
+                        isDaemon = true
+                        priority = (Thread.NORM_PRIORITY - 1).coerceAtLeast(Thread.MIN_PRIORITY)
+                    }
+                },
+                ThreadPoolExecutor.AbortPolicy()
+            )
         }
-        val actual = clock.timeMs * 1_000_000L + clock.fractionalNanos
-        assertEquals(frames.sum() * 1_000L, actual)
+
+        /** Factory exposed internally for deterministic bounded-queue tests. */
+        internal fun createProfileExecutorForTest(
+            workerCount: Int,
+            queueCapacity: Int
+        ): ThreadPoolExecutor = createProfileExecutor(workerCount, queueCapacity)"""
+    if old not in source:
+        raise SystemExit("Expected executor block not found; refusing to patch")
+    source = source.replace(old, new)
+    main.write_text(source)
+
+test_source = test.read_text()
+if "profileExecutorRejectsExcessWorkWithoutRunningItOnCallerThread" not in test_source:
+    addition = """
+
+    @Test
+    fun profileExecutorRejectsExcessWorkWithoutRunningItOnCallerThread() {
+        val executor = EcgWaveformCache.createProfileExecutorForTest(
+            workerCount = 1,
+            queueCapacity = 1
+        )
+        val workerStarted = CountDownLatch(1)
+        val releaseWorker = CountDownLatch(1)
+        val callerThread = Thread.currentThread()
+        val rejectedTaskRanOnCaller = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        try {
+            executor.execute {
+                workerStarted.countDown()
+                releaseWorker.await(5, TimeUnit.SECONDS)
+            }
+            assertTrue("Worker did not start", workerStarted.await(5, TimeUnit.SECONDS))
+
+            executor.execute { /* occupy the single queue slot */ }
+            assertEquals("Queue must not exceed configured capacity", 1, executor.queue.size)
+
+            var rejected = false
+            try {
+                executor.execute {
+                    rejectedTaskRanOnCaller.set(Thread.currentThread() === callerThread)
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                rejected = true
+            }
+
+            assertTrue("Excess task should be rejected at the queue limit", rejected)
+            assertFalse(
+                "Rejected profile work must never fall back onto the caller/UI thread",
+                rejectedTaskRanOnCaller.get()
+            )
+            assertEquals("Queue must remain bounded", 1, executor.queue.size)
+        } finally {
+            releaseWorker.countDown()
+            executor.shutdownNow()
+            executor.awaitTermination(5, TimeUnit.SECONDS)
+        }
     }
 
     @Test
-    fun longPauseIsCappedAndDoesNotCreateAnInstantPaperJump() {
-        val clock = advanceSimulationClock(5_000L, 750_000L, 8_000_000_000L)
-        assertEquals(6_000L, clock.timeMs)
-        assertEquals(750_000L, clock.fractionalNanos)
+    fun sharedProfileExecutorUsesFiniteQueueConfiguration() {
+        assertEquals(2, EcgWaveformCache.PROFILE_WORKER_COUNT)
+        assertEquals(128, EcgWaveformCache.PROFILE_QUEUE_CAPACITY)
     }
+"""
+    pos = test_source.rfind("\n}")
+    if pos < 0:
+        raise SystemExit("Could not find test class closing brace")
+    test.write_text(test_source[:pos] + addition + test_source[pos:])
 
-    @Test
-    fun negativeAndOverflowingClockInputsRemainSafe() {
-        val negative = advanceSimulationClock(-50L, -10L, -1L)
-        assertEquals(0L, negative.timeMs)
-        assertEquals(0L, negative.fractionalNanos)
-
-        val overflow = advanceSimulationClock(Long.MAX_VALUE - 2L, 900_000L, 10_000_000L)
-        assertEquals(Long.MAX_VALUE, overflow.timeMs)
-        assertTrue(overflow.fractionalNanos in 0L..999_999L)
-    }
-}
-""", encoding="utf-8")
-print("Added deterministic frame-clock accumulator and 5 refresh-rate/jank regression tests.")
+print("Applied bounded waveform executor and regression tests.")
