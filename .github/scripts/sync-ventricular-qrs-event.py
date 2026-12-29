@@ -129,6 +129,46 @@ class VentricularQrsPhaseTest {
         assertEquals(0.478f, ventricularQrsPhase(s, 0)!!, 0.0001f)
         assertEquals(0.518f, ventricularQrsPhase(s, 1)!!, 0.0001f)
     }
+    @Test fun sinusQrsPhaseRemainsStableAcrossClinicalRateRange() {
+        for (rate in listOf(30f, 45f, 60f, 90f, 120f, 180f, 240f)) {
+            val s = EcgSettings(heartRate = rate)
+            assertEquals(0.50f, ventricularQrsPhase(s, 0)!!, 0f)
+        }
+    }
+    @Test fun ventricularEctopyUsesExpectedBeatPattern() {
+        val bigeminy = EcgSettings(rhythm = "Желудочковая бигеминия")
+        assertEquals(0.50f, ventricularQrsPhase(bigeminy, 0)!!, 0f)
+        assertEquals(0.37f, ventricularQrsPhase(bigeminy, 1)!!, 0f)
+        val trigeminy = EcgSettings(rhythm = "Желудочковая тригеминия")
+        assertEquals(0.50f, ventricularQrsPhase(trigeminy, 1)!!, 0f)
+        assertEquals(0.37f, ventricularQrsPhase(trigeminy, 2)!!, 0f)
+        val couplets = EcgSettings(rhythm = "Парные желудочковые экстрасистолы")
+        assertEquals(0.37f, ventricularQrsPhase(couplets, 1)!!, 0f)
+        assertEquals(0.37f, ventricularQrsPhase(couplets, 2)!!, 0f)
+    }
+    @Test fun noVentricularBeepEventIsProducedWithoutQrs() {
+        for (rhythm in listOf(EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES,
+                EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER)) {
+            assertNull(ventricularQrsPhase(EcgSettings(rhythm = rhythm), 0))
+        }
+        val hyperkalemia = EcgSettings(finding = "Гиперкалиемия — синусоида")
+        assertNull(ventricularQrsPhase(hyperkalemia, 0))
+    }
+    @Test fun everyProducedQrsPhaseIsInsideItsRrCycle() {
+        val settings = listOf(
+            EcgSettings(),
+            EcgSettings(rhythm = EcgRhythmKeys.VENTRICULAR_PREMATURE_BEAT),
+            EcgSettings(rhythm = "Мультифокальная предсердная тахикардия"),
+            EcgSettings(rhythm = "Миграция водителя ритма"),
+            EcgSettings(rhythm = EcgRhythmKeys.VENTRICULAR_PACING)
+        )
+        for (s in settings) for (beat in 0..20) {
+            val phase = ventricularQrsPhase(s, beat)
+            if (phase != null) {
+                assertEquals(true, phase >= 0f && phase < 1f)
+            }
+        }
+    }
     @Test fun pacingAndNonQrsRhythmsAreHandled() {
         val s = EcgSettings(rhythm = EcgRhythmKeys.DUAL_CHAMBER_PACING, pacingMode = "DDD",
             pacingAvDelay = 150f, pacingRate = 75f)
