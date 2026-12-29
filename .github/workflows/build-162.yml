@@ -39,6 +39,7 @@ on:
       - '.github/scripts/add-medical-engine-invariant-tests.py'
       - '.github/scripts/add-lead-projection-matrix-tests.py'
       - '.github/scripts/fix-frontal-lead-projection.py'
+      - '.github/scripts/fix-qrs-morphology-timebase.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
@@ -268,6 +269,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/add-lead-projection-matrix-tests.py
+      - name: Normalize QRS morphology timing to milliseconds and test rendered trace
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/fix-qrs-morphology-timebase.py
       - name: Run unit tests
         working-directory: ${{ env.PROJECT_ROOT }}
         run: ./gradlew --no-daemon :app:testDebugUnitTest
