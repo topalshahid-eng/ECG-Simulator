@@ -23,6 +23,42 @@ for old, new in replacements.items():
             continue
         raise SystemExit(f"Expected exactly one occurrence for {old!r}, found {count}")
     source = source.replace(old, new)
+# Keep secondary QRS deflection widths in the same millisecond-based timebase.
+# Their old fixed phase widths became shorter in milliseconds as heart rate rose.
+helper = """
+internal fun qrsMorphologyComponentWidth(qrsWidthPhase: Float, multiplier: Float): Float {
+    val safeWidth = if (qrsWidthPhase.isFinite()) qrsWidthPhase.coerceIn(0.001f, 0.12f) else 0.012f
+    val safeMultiplier = if (multiplier.isFinite()) multiplier.coerceIn(0.25f, 4f) else 1f
+    return (safeWidth * safeMultiplier).coerceIn(0.001f, 0.30f)
+}
+
+"""
+if "internal fun qrsMorphologyComponentWidth(" not in source:
+    marker = "internal fun qrsPhaseWidth("
+    if source.count(marker) != 1:
+        raise SystemExit("Could not locate qrsPhaseWidth insertion point")
+    source = source.replace(marker, helper + marker, 1)
+
+width_replacements = {
+    "if (lbbb || rbbb || vt || pvc) 0.035f * qrsMorphologyScale else qrsWidth":
+        "if (lbbb || rbbb || vt || pvc) qrsMorphologyComponentWidth(qrsWidth, 2.9f) else qrsWidth",
+    "0.026f * qrsMorphologyScale, bundleComponents.rPrimeAmplitude":
+        "qrsMorphologyComponentWidth(qrsWidth, 2.17f), bundleComponents.rPrimeAmplitude",
+    "0.025f * qrsMorphologyScale, bundleComponents.rPrimeAmplitude":
+        "qrsMorphologyComponentWidth(qrsWidth, 2.08f), bundleComponents.rPrimeAmplitude",
+    "0.030f * qrsMorphologyScale, bundleComponents.terminalSAmplitude":
+        "qrsMorphologyComponentWidth(qrsWidth, 2.5f), bundleComponents.terminalSAmplitude",
+    "0.018f * qrsMorphologyScale, bundleComponents.lateralNotchAmplitude":
+        "qrsMorphologyComponentWidth(qrsWidth, 1.5f), bundleComponents.lateralNotchAmplitude",
+}
+for old, new in width_replacements.items():
+    count = source.count(old)
+    if count == 0 and new in source:
+        continue
+    if count != 1:
+        raise SystemExit(f"Expected one QRS component width {old!r}; found {count}")
+    source = source.replace(old, new, 1)
+
 engine.write_text(source, encoding="utf-8")
 
 test = root / "app/src/test/java/com/example/ecgsimulator/EcgRenderedQrsTimingTest.kt"
@@ -74,6 +110,22 @@ class EcgRenderedQrsTimingTest {
             "Central R-wave FWHM must remain stable across rates; " +
                 "rates=$rates, widths=$widths, spread=$spread ms",
             spread <= 3f
+        )
+    }
+
+    @Test
+    fun secondaryBundleBranchDeflectionWidthsRemainStableAcrossRates() {
+        val rates = listOf(40f, 60f, 90f, 120f, 180f)
+        val rrValues = rates.map { rate ->
+            val rrMs = 60000f / rate
+            val qrsWidth = qrsPhaseWidth(100f, rrMs, morphologyScale = 1.65f, userScale = 1f)
+            qrsMorphologyComponentWidth(qrsWidth, 2.17f) * rrMs
+        }
+        val spreadMs = rrValues.maxOrNull()!! - rrValues.minOrNull()!!
+        assertTrue(
+            "Secondary QRS component width must remain stable in milliseconds; " +
+                "rates=$rates, widthsMs=$rrValues, spread=$spreadMs",
+            spreadMs <= 0.2f
         )
     }
 
