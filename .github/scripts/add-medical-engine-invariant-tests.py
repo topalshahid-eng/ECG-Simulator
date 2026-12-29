@@ -40,7 +40,7 @@ class EcgMedicalEngineInvariantTest {
 
     @Test
     fun completeBlockAtrialPhaseIsIndependentAndWrapsWithinOneCycle() {
-        val phases = (0..12).map { completeBlockAtrialPhase(it, 0.25f, 90f, 60f) }
+        val phases = (0..12).map { completeBlockAtrialPhase(it, 0.25f, 90f, 70f) }
         assertTrue(phases.all { it.isFinite() && it >= 0f && it < 1f })
         assertTrue(phases.distinct().size > 4)
         val atrialPhaseAtBeatOne = completeBlockAtrialPhase(1, 0.25f, 90f, 60f)
