@@ -195,6 +195,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/extract-scenario-selection-domain.py
+      - name: Extract scenario picker translations from Compose UI
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/extract-scenario-localization.py
       - name: Add saved-state round-trip regression tests
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
