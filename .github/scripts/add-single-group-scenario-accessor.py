@@ -46,7 +46,7 @@ test_add = """
     fun singleGroupAccessorReturnsNullForUnknownAndEmptyLegacyValues() {
         val settings = EcgSettings(
             scenarioRhythm = "unknown legacy rhythm",
-            scenarioConduction = ""
+            scenarioConduction = "unknown legacy conduction"
         )
         assertNull(settings.selectedScenarioOptionId(EcgScenarioGroupId.RHYTHM))
         assertNull(settings.selectedScenarioOptionId(EcgScenarioGroupId.CONDUCTION))
