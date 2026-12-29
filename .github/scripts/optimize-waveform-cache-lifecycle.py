@@ -4,6 +4,7 @@ import os
 root = Path(os.environ["PROJECT_ROOT"])
 canvas = root / "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
 tests = root / "app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheTest.kt"
+cache_file = root / "app/src/main/java/com/example/ecgsimulator/EcgWaveformCache.kt"
 
 ui = canvas.read_text(encoding="utf-8")
 old = """    val waveformCache = remember(settings, lead) {
@@ -15,7 +16,7 @@ old = """    val waveformCache = remember(settings, lead) {
 """
 new = """    // Gain and paper speed affect drawing geometry, not the synthesized beat profile.
     // Keep the profile cache alive when only these display controls change.
-    val waveformSettingsKey = remember(settings) { settings.copy(gain = 10f, speed = 25) }
+    val waveformSettingsKey = remember(settings) { settings.waveformCacheKey() }
     val waveformCache = remember(waveformSettingsKey, lead) {
         EcgWaveformCache(settings, lead, settings.rhythm in VT_RHYTHMS, settings.rhythm == "Фибрилляция предсердий")
     }
@@ -29,6 +30,17 @@ elif "val waveformSettingsKey = remember(settings)" not in ui:
     raise SystemExit("EcgCanvas cache remember anchor not found")
 canvas.write_text(ui, encoding="utf-8")
 
+cache_source = cache_file.read_text(encoding="utf-8")
+if "internal fun EcgSettings.waveformCacheKey()" not in cache_source:
+    cache_source += """
+
+// Display gain and paper speed do not affect ecgWave() morphology.
+// Excluding them prevents needless profile-cache replacement on display-only changes.
+internal fun EcgSettings.waveformCacheKey(): EcgSettings =
+    copy(gain = 10f, speed = 25)
+"""
+    cache_file.write_text(cache_source, encoding="utf-8")
+
 source = tests.read_text(encoding="utf-8")
 if "displayOnlyGainAndSpeedChangesKeepWaveformCacheKeyStable" not in source:
     marker = "\n}\n"
@@ -39,14 +51,13 @@ if "displayOnlyGainAndSpeedChangesKeepWaveformCacheKeyStable" not in source:
     @Test
     fun displayOnlyGainAndSpeedChangesKeepWaveformCacheKeyStable() {
         val base = EcgSettings().normalized()
-        val baseKey = base.copy(gain = 10f, speed = 25)
-        assertEquals(baseKey, base.copy(gain = 5f, speed = 50).copy(gain = 10f, speed = 25))
+        assertEquals(base.waveformCacheKey(), base.copy(gain = 5f, speed = 50).waveformCacheKey())
     }
 
     @Test
     fun waveformParameterChangesRemainPartOfCacheIdentity() {
         val base = EcgSettings().normalized()
-        val key = base.copy(gain = 10f, speed = 25)
+        val key = base.waveformCacheKey()
         val waveformChanges = listOf(
             base.copy(heartRate = 90f),
             base.copy(pr = 200f),
@@ -79,7 +90,7 @@ if "displayOnlyGainAndSpeedChangesKeepWaveformCacheKeyStable" not in source:
         )
         waveformChanges.forEachIndexed { index, changed ->
             assertTrue("Waveform-affecting field change $index was omitted from cache identity",
-                key != changed.copy(gain = 10f, speed = 25))
+                key != changed.waveformCacheKey())
         }
     }
 """
