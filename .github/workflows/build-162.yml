@@ -250,6 +250,27 @@ jobs:
           grep -q 'gradle-8.9-bin.zip' gradle/wrapper/gradle-wrapper.properties
           ./gradlew --no-daemon --version
           test -s gradle/wrapper/gradle-wrapper.jar
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Add medical engine invariant matrix tests
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/add-medical-engine-invariant-tests.py
+      - name: Fix frontal-plane limb lead projection
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/fix-frontal-lead-projection.py
+      - name: Add multi-lead projection and rate consistency tests
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/add-lead-projection-matrix-tests.py
+      - name: Run unit tests
+        working-directory: ${{ env.PROJECT_ROOT }}
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Upload source for ECG photo-region inspection
         uses: actions/upload-artifact@v4
         with:
@@ -273,27 +294,6 @@ jobs:
           path: ECG-Simulator-1.1.162-source-project.zip
           if-no-files-found: error
           retention-days: 30
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install Android SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Add medical engine invariant matrix tests
-        env:
-          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
-        run: python .github/scripts/add-medical-engine-invariant-tests.py
-      - name: Fix frontal-plane limb lead projection
-        env:
-          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
-        run: python .github/scripts/fix-frontal-lead-projection.py
-      - name: Add multi-lead projection and rate consistency tests
-        env:
-          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
-        run: python .github/scripts/add-lead-projection-matrix-tests.py
-      - name: Run unit tests
-        working-directory: ${{ env.PROJECT_ROOT }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_ROOT }}
         run: ./gradlew --no-daemon :app:assembleDebug
