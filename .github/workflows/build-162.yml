@@ -31,6 +31,7 @@ on:
       - '.github/scripts/add-single-group-scenario-accessor.py'
       - '.github/scripts/add-typed-scenario-selection-map.py'
       - '.github/scripts/migrate-scenario-summary-to-typed-map.py'
+      - '.github/scripts/migrate-typed-scenario-accessor-to-named-fields.py'
       - '.github/scripts/add-saver-roundtrip-tests.py'
       - '.github/scripts/add-settings-persistence-tests.py'
       - '.github/scripts/extract-preference-keys.py'
@@ -175,6 +176,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/migrate-scenario-summary-to-typed-map.py
+      - name: Resolve typed scenario IDs from named settings fields
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/migrate-typed-scenario-accessor-to-named-fields.py
       - name: Add saved-state round-trip regression tests
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
