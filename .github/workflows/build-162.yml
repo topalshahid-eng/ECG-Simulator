@@ -79,6 +79,7 @@ on:
       - '.github/scripts/prewarm-visible-waveform-profiles.py'
       - '.github/scripts/skip-prewarm-for-cached-waveform-profiles.py'
       - '.github/scripts/stage-visible-waveform-prewarm.py'
+      - '.github/scripts/skip-unused-waveform-conduction-work.py'
       - '.github/scripts/patch-four-column-lead-grid.py'
       - '.github/scripts/fix-phone-landscape-four-columns.py'
       - '.github/scripts/extract-monitor-audio-cue.py'
@@ -433,6 +434,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/stage-visible-waveform-prewarm.py
+      - name: Skip unused beat-level waveform calculations
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/skip-unused-waveform-conduction-work.py
 
       - name: Arrange standard, right and dorsal leads in four vertical columns
         env:
