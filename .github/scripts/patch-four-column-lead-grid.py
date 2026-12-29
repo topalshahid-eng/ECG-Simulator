@@ -81,9 +81,9 @@ class EcgLeadGridLayoutTest {
         val leads = leadsForDisplayMode("dorsal")
         assertEquals(
             listOf(
-                listOf("II", "V1", "V6", "V3R"),
-                listOf("III", "V2", "V7", "V4R"),
-                listOf("aVF", "V3", "V8")
+                listOf("II", "V1", "V6", "V9"),
+                listOf("III", "V2", "V7", "V3R"),
+                listOf("aVF", "V3", "V8", "V4R")
             ),
             leadGridRows(leads, 4)
         )
