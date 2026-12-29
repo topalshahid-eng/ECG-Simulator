@@ -99,3 +99,31 @@ class EcgLeadGridLayoutTest {
     }
 }
 """)
+
+
+# Apply the same column-major ordering to the external TV grid. The phone
+# LeadGrid already uses leadGridRows; TV has its own renderer and must use the
+# same helper to avoid retaining row-major (left-to-right) sequencing.
+tv = main / "TvDisplayController.kt"
+tv_text = tv.read_text()
+old_rows = "        val rows = leads.chunked(4)"
+new_rows = "        val rows = leadGridRows(leads, 4)"
+if new_rows not in tv_text:
+    if tv_text.count(old_rows) != 1:
+        raise SystemExit("TV grid row-chunking anchor not found exactly once")
+    tv_text = tv_text.replace(old_rows, new_rows, 1)
+
+# The trace itself draws its identifier inside the ECG grid. Remove the
+# separate TV cell heading so the lead name appears only once.
+heading = """                            Text(
+                                lead,
+                                color = if (content.style == DisplayStyle.MONITOR) Color(0xFF8EEBAA) else Color(0xFF7D202B),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+"""
+if heading in tv_text:
+    tv_text = tv_text.replace(heading, "", 1)
+elif "leadGridRows(leads, 4)" not in tv_text:
+    raise SystemExit("TV grid label cleanup anchor not found")
+tv.write_text(tv_text)
