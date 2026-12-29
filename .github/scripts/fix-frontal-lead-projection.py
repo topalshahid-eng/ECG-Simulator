@@ -15,7 +15,7 @@ old = """    if (leadAngle != null) {
     }
     return when (lead) {
 """
-new = """    if (leadAngle != null) {
+new = """    return if (leadAngle != null) {
         val radians = (axisDegrees - leadAngle) * PI.toFloat() / 180f
         val projection = kotlin.math.cos(radians).coerceIn(-1f, 1f)
         // aVL may be nearly isoelectric with a normal +60-degree axis. Retain
