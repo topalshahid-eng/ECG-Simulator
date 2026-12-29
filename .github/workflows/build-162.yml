@@ -77,6 +77,7 @@ on:
       - '.github/scripts/fix-frame-sampler-frame-lifetime.py'
       - '.github/scripts/avoid-per-pixel-cache-miss-scheduling.py'
       - '.github/scripts/prewarm-visible-waveform-profiles.py'
+      - '.github/scripts/skip-prewarm-for-cached-waveform-profiles.py'
       - '.github/scripts/patch-four-column-lead-grid.py'
       - '.github/scripts/fix-phone-landscape-four-columns.py'
       - '.github/scripts/extract-monitor-audio-cue.py'
@@ -423,6 +424,11 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/start-waveform-prewarm-before-first-draw.py
+      - name: Avoid rebuilding waveform profiles already in cache
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/skip-prewarm-for-cached-waveform-profiles.py
+
       - name: Arrange standard, right and dorsal leads in four vertical columns
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
