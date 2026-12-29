@@ -43,8 +43,9 @@ class EcgMedicalEngineInvariantTest {
         val phases = (0..12).map { completeBlockAtrialPhase(it, 0.25f, 90f, 60f) }
         assertTrue(phases.all { it.isFinite() && it >= 0f && it < 1f })
         assertTrue(phases.distinct().size > 4)
-        val sameBeatDifferentVentricularRate = completeBlockAtrialPhase(4, 0.25f, 90f, 45f)
-        assertTrue(kotlin.math.abs(phases[4] - sameBeatDifferentVentricularRate) > 0.01f)
+        val atrialPhaseAtBeatOne = completeBlockAtrialPhase(1, 0.25f, 90f, 60f)
+        val sameBeatDifferentVentricularRate = completeBlockAtrialPhase(1, 0.25f, 90f, 45f)
+        assertTrue(kotlin.math.abs(atrialPhaseAtBeatOne - sameBeatDifferentVentricularRate) > 0.01f)
     }
 
     @Test
