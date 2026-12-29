@@ -31,9 +31,9 @@ test_add = """
             scenarioRhythm = "Синусовый ритм",
             scenarioConduction = "AV-блокада I",
             scenarioAxis = "Отклонение ЭОС влево",
-            scenarioMorphology = "БЛНПГ",
+            scenarioMorphology = "ИМпST передний",
             scenarioElectrolyte = "Гипокалиемия",
-            scenarioPacing = "AAI"
+            scenarioPacing = "Предсердная стимуляция (AAI)"
         )
         val mapped = settings.selectedScenarioOptionIdsByGroup()
         assertEquals(EcgScenarioGroupId.values().toSet(), mapped.keys)
@@ -47,13 +47,13 @@ test_add = """
             scenarioRhythm = "unknown rhythm",
             scenarioConduction = "AV-блокада I",
             scenarioAxis = "unknown axis",
-            scenarioMorphology = "БЛНПГ"
+            scenarioMorphology = "ГЛЖ"
         )
         val mapped = settings.selectedScenarioOptionIdsByGroup()
         assertEquals(false, mapped.containsKey(EcgScenarioGroupId.RHYTHM))
         assertEquals(false, mapped.containsKey(EcgScenarioGroupId.AXIS))
         assertEquals("AV-блокада I", mapped[EcgScenarioGroupId.CONDUCTION]?.legacyLabel)
-        assertEquals("БЛНПГ", mapped[EcgScenarioGroupId.MORPHOLOGY]?.legacyLabel)
+        assertEquals("ГЛЖ", mapped[EcgScenarioGroupId.MORPHOLOGY]?.legacyLabel)
     }
 
 """
