@@ -89,6 +89,13 @@ if new not in s:
 picker.write_text(s, encoding="utf-8")
 
 s = tests.read_text(encoding="utf-8")
+old_catalog = "assertEquals(EcgScenarioOptionId(group, option.removeSuffix(\"*\")), typed)"
+new_catalog = "assertEquals(EcgScenarioOptionId(group, option.removeSuffix(\"*\"), option.endsWith(\"*\")), typed)"
+if new_catalog not in s:
+    if old_catalog not in s:
+        raise SystemExit("Catalog identity assertion did not match")
+    s = s.replace(old_catalog, new_catalog, 1)
+    tests.write_text(s, encoding="utf-8")
 old = """    fun dominantMarkerDoesNotChangeOptionIdentity() {
         assertEquals(
             EcgScenarioOptionId(EcgScenarioGroupId.RHYTHM, "Асистолия"),
