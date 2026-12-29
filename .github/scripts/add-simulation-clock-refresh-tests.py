@@ -40,7 +40,7 @@ if "internal fun advanceSimulationClock(" not in source:
     engine.write_text(source, encoding="utf-8")
 
 ui_source = ui.read_text(encoding="utf-8")
-old = """                val accumulatedNanos = fractionalNanos + elapsedNanos
+old = """      val accumulatedNanos = fractionalNanos + elapsedNanos
       val nextTraceTimeMs = safeAdvanceSimulationTime(
           traceSimulationTimeMs.longValue, accumulatedNanos / 1_000_000L
       )
@@ -48,10 +48,10 @@ old = """                val accumulatedNanos = fractionalNanos + elapsedNanos
       fractionalNanos = accumulatedNanos % 1_000_000L
       traceSimulationTimeFractionMs.floatValue = fractionalNanos / 1_000_000f
 """
-new = """                val advancedClock = advanceSimulationClock(
-                    traceSimulationTimeMs.longValue,
-                    fractionalNanos,
-                    elapsedNanos
+new = """      val advancedClock = advanceSimulationClock(
+          traceSimulationTimeMs.longValue,
+          fractionalNanos,
+          elapsedNanos
                 )
                 val nextTraceTimeMs = advancedClock.timeMs
                 traceSimulationTimeMs.longValue = nextTraceTimeMs
