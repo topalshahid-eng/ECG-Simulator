@@ -41,6 +41,7 @@ on:
       - '.github/scripts/add-einthoven-law-test.py'
       - '.github/scripts/fix-isoelectric-avl-projection.py'
       - '.github/scripts/add-augmented-limb-lead-identity-tests.py'
+      - '.github/scripts/remove-tv-single-lead-caption.py'
       - '.github/scripts/fix-frontal-lead-projection.py'
       - '.github/scripts/fix-qrs-morphology-timebase.py'
       - '.github/scripts/add-rendered-morphology-tests.py'
@@ -293,6 +294,10 @@ jobs:
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/add-augmented-limb-lead-identity-tests.py
+      - name: Remove redundant caption from TV single-lead view
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/remove-tv-single-lead-caption.py
       - name: Run unit tests
         working-directory: ${{ env.PROJECT_ROOT }}
         run: ./gradlew --no-daemon :app:testDebugUnitTest
