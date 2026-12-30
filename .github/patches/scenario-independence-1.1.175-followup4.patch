@@ -1,0 +1,35 @@
+--- a/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
+@@ -231,7 +231,13 @@
+     group: EcgScenarioGroupId
+ ): EcgScenarioOptionId? {
+     val stored = legacyScenarioValue(group)
+-    if (stored.isNotBlank()) return EcgScenarioOptionId.fromLegacy(group, stored)
++    if (stored.isNotBlank()) {
++        EcgScenarioOptionId.fromLegacy(group, stored)?.let { return it }
++        val knownInAnotherGroup = EcgScenarioGroupId.values().any { other ->
++            other != group && EcgScenarioOptionId.fromLegacy(other, stored) != null
++        }
++        if (!knownInAnotherGroup) return null
++    }
+     return EcgScenarioOptionId.fromLegacy(group, scenarioSelections(this).getOrNull(group.legacyIndex))
+ }
+ 
+--- a/app/src/test/java/com/example/ecgsimulator/EcgScenarioOptionIdTest.kt
++++ b/app/src/test/java/com/example/ecgsimulator/EcgScenarioOptionIdTest.kt
+@@ -87,6 +87,15 @@
+ 
+ 
+     @Test
++    fun knownLegacyValueStoredInWrongGroupFallsBackToThatGroupsDefault() {
++        val settings = EcgSettings(scenarioMorphology = "БЛНПГ")
++        assertEquals(
++            settings.selectedScenarioOptionIds()[EcgScenarioGroupId.MORPHOLOGY.legacyIndex],
++            settings.selectedScenarioOptionId(EcgScenarioGroupId.MORPHOLOGY)
++        )
++    }
++
++    @Test
+     fun typedGroupMapContainsEveryKnownSelectionWithItsOwnGroup() {
+         val settings = EcgSettings(
+             scenarioRhythm = "Синусовый ритм",
