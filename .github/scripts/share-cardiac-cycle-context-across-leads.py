@@ -112,7 +112,7 @@ internal class EcgBeatContext(
 s = s[:start] + replacement + s[end:]
 wave.write_text(s, encoding="utf-8")
 
-test = base.parent.parent.parent.parent / "test/java/com/example/ecgsimulator/EcgBeatContextTest.kt"
+test = root / "app/src/test/java/com/example/ecgsimulator/EcgBeatContextTest.kt"
 test.write_text("""package com.example.ecgsimulator
 
 import org.junit.Assert.assertEquals
