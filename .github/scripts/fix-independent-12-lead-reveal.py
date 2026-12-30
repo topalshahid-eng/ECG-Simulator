@@ -110,10 +110,9 @@ new_cache_test = """        val built = CountDownLatch(1)
         releaseWorker.countDown()
         assertTrue("Background profile did not finish", built.await(5, TimeUnit.SECONDS))
 """
-if (cache_test_source.split(old_cache_test).length !== 2) {
-  text("Точный тестовый фрагмент не совпал; репозиторий не изменён.");
-  exit();
-}
+if cache_test_source.count(old_cache_test) != 1:
+    raise SystemExit("Exact cold-cache test block was not found exactly once; refusing unsafe patch")
+
 cache_test.write_text(cache_test_source.replace(old_cache_test,new_cache_test,1))
 
 gradle = root / "app/build.gradle.kts"
