@@ -3,8 +3,8 @@ package com.example.ecgsimulator
 /**
  * Coordinates the cold-start sweep across every visible lead.
  * A beat becomes drawable only after its exact waveform profile is ready
- * for every lead in this display group. The reveal front then moves at the
- * same physical speed as the ECG paper sweep.
+ * for every lead in this display group. The reveal front moves from the
+ * right edge toward the left at the physical speed of the ECG paper sweep.
  */
 internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
     private val leads = expectedLeads.toSet()
@@ -82,11 +82,11 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
     }
 
     fun revealFrontPx(widthPx: Float, sweepSpeedPxPerSecond: Float, nowNanos: Long = System.nanoTime()): Float {
-        if (complete) return widthPx
+        if (complete) return 0f
         val started = revealStartNanos
-        if (started == 0L || !sweepSpeedPxPerSecond.isFinite() || sweepSpeedPxPerSecond <= 0f) return 0f
+        if (started == 0L || !sweepSpeedPxPerSecond.isFinite() || sweepSpeedPxPerSecond <= 0f) return widthPx
         val elapsedSeconds = ((nowNanos - started).coerceAtLeast(0L)).toDouble() / 1_000_000_000.0
-        return (elapsedSeconds * sweepSpeedPxPerSecond.toDouble()).toFloat().coerceIn(0f, widthPx)
+        return (widthPx - elapsedSeconds * sweepSpeedPxPerSecond.toDouble()).toFloat().coerceIn(0f, widthPx)
     }
 
     @Synchronized
