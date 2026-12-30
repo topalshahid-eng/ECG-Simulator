@@ -37,7 +37,21 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Run tests and build APK
         working-directory: source-project
+        continue-on-error: true
+        id: tests
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Package patched source for diagnosis
+        if: always()
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.179-source-diagnostic.zip . -x "*/build/*" ".gradle/*"
+      - name: Upload patched source for diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.179-source-diagnostic
+          path: ECG-Simulator-1.1.179-source-diagnostic.zip
+          retention-days: 7
       - name: Upload test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -45,6 +59,9 @@ jobs:
           name: ECG-Simulator-1.1.179-test-diagnostics
           path: source-project/app/build/reports/tests/testDebugUnitTest/
           retention-days: 7
+      - name: Fail workflow if tests failed
+        if: steps.tests.outcome != 'success'
+        run: exit 1
       - name: Package source
         run: |
           cd source-project
