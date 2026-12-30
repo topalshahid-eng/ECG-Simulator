@@ -8,6 +8,7 @@ on:
       - ".github/patches/scenario-independence-1.1.175.part*"
       - ".github/patches/scenario-independence-1.1.175.patch.gz.b64"
       - ".github/patches/scenario-independence-1.1.175-followup.patch"
+      - ".github/patches/scenario-independence-1.1.175-followup2.patch"
 
 permissions:
   contents: read
@@ -44,6 +45,7 @@ jobs:
           base64 -d scenario.patch.gz.b64 | gzip -d > scenario-independence.patch
           patch --batch --forward -p1 -d source-project < scenario-independence.patch
           patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup.patch
+          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup2.patch
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -64,6 +66,15 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.175-test-diagnostics
+          path: source-project/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package source
         working-directory: ${{ github.workspace }}/source-project
