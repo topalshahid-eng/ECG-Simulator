@@ -54,7 +54,7 @@ jobs:
 
           replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
               '    val tricyclicOverdose = electrolyteFinding == "Отравление трициклическими антидепрессантами"\n    val digoxinEffect = electrolyteFinding == "Отравление дигоксином"\n    val broadQrs = if (pvc || vt || ventricularEctopicRhythm || s.hasWideConductionQrs() || hyperKSevere || tricyclicOverdose || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent)) 1.65f else 1f',
-              '    val tricyclicOverdose = electrolyteFinding == "Отравление трициклическими антидепрессантами"\n    val digoxinEffect = electrolyteFinding == "Отравление дигоксином"\n    val hypermagnesemia = electrolyteFinding == "Гипермагниемия"\n    val hyperthermia = electrolyteFinding == "Гипертермия"\n    val metabolicAcidosis = electrolyteFinding == "Ацидоз (ЭКГ-признаки)"\n    val metabolicAlkalosis = electrolyteFinding == "Алкалоз (ЭКГ-признаки)"\n    val hypoxia = electrolyteFinding == "Гипоксия (ЭКГ-признаки)"\n    val broadQrs = when {\n        pvc || vt || ventricularEctopicRhythm || s.hasWideConductionQrs() || hyperKSevere || tricyclicOverdose || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent) -> 1.65f\n        hypermagnesemia -> 1.18f\n        metabolicAcidosis -> 1.12f\n        else -> 1f\n    }')
+              '    val tricyclicOverdose = electrolyteFinding == "Отравление трициклическими антидепрессантами"\n    val digoxinEffect = electrolyteFinding == "Отравление дигоксином"\n    val hypermagnesemia = electrolyteFinding == "Гипермагниемия"\n    val hyperthermia = electrolyteFinding == "Гипертермия"\n    val metabolicAcidosis = electrolyteFinding == "Ацидоз (ЭКГ-признаки)"\n    val metabolicAlkalosis = electrolyteFinding == "Алкалоз (ЭКГ-признаки)"\n    val hypoxia = electrolyteFinding == "Гипоксия (ЭКГ-признаки)"\n    val broadQrs = when {\n        pvc || vt || ventricularEctopicRhythm || s.hasWideConductionQrs() || hyperKSevere || tricyclicOverdose || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent) -> 1.65f\n        hypermagnesemia -> 1.18f\n        else -> 1f\n    }')
 
           replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
               '        digoxinEffect -> 0.18f\n        hypoK || hypoMg -> if (severeHypoK) 0.025f else 0.055f\n        morphologyFinding == "Ишемия передняя" && isAnterior -> -0.38f',
@@ -89,7 +89,7 @@ jobs:
               '        val hyperthermia = applyScenarioSelection(normal, 4, "Гипертермия")',
               '        assertTrue("Hyperthermia should shorten QT", hyperthermia.qt == 350f)',
               '        val acidosis = applyScenarioSelection(normal, 4, "Ацидоз (ЭКГ-признаки)")',
-              '        assertTrue("Acidosis teaching cue should widen QRS modestly", renderedFwhm(acidosis) > baselineWidth + 2f)',
+              '        assertTrue("Acidosis cue should flatten lateral T wave", ecgWave(ventricularQrsPhase(normal, 0)!! + 0.26f, acidosis, "V4", false, false, 0) < ecgWave(ventricularQrsPhase(normal, 0)!! + 0.26f, normal, "V4", false, false, 0) - 0.08f)',
               '        val alkalosis = applyScenarioSelection(normal, 4, "Алкалоз (ЭКГ-признаки)")',
               '        val center = ventricularQrsPhase(normal, 0)!!',
               '        val rr = 60000f / 72f',
@@ -111,7 +111,7 @@ jobs:
           - Added schematic waveform support for hypermagnesemia, hyperthermia, metabolic acidosis, metabolic alkalosis, and hypoxia.
           - Hypermagnesemia: PR prolongation, reduced P-wave amplitude, modest QRS widening, and prolonged QT.
           - Hyperthermia: shortened QT teaching cue.
-          - Acidosis: modest QRS widening and low-amplitude repolarization changes.
+          - Acidosis: low-amplitude repolarization changes and mild ST depression.
           - Alkalosis: flattened T wave, ST depression, and accentuated U wave.
           - Hypoxia: anterior-predominant ST depression and T-wave inversion.
           - These are educational schematic patterns, not diagnostic signatures; clinical ECG findings vary with severity and cause.
