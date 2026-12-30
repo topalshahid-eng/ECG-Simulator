@@ -25,11 +25,9 @@ replace_once(
     '                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)',
     "Stop passing shared session to each panel"
 )
-replace_once(
-    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>) {',
-    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>, sharedStartupRevealSession: EcgStartupRevealSession? = null) {',
-    "Keep optional shared session for TV callers"
-)
+signature = next((line for line in source.splitlines() if line.startswith("internal fun EcgTrace(")), "")
+if "sharedStartupRevealSession: EcgStartupRevealSession? = null" not in signature:
+    raise SystemExit("EcgTrace does not expose the optional shared session required by TV callers")
 replace_once(
     '''    val startupRevealSession = sharedStartupRevealSession ?: remember(lead) {
         EcgStartupRevealSession(setOf(lead))
