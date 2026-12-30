@@ -1,4 +1,5 @@
 name: Build ECG Simulator 1.1.171 APK
+# Re-run after stabilizing the asynchronous cold-cache regression test.
 
 on:
   workflow_dispatch:
