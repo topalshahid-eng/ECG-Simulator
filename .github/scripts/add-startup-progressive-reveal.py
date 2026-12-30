@@ -53,7 +53,12 @@ replace_once(canvas,
 '''        waveformCache.prewarm(firstVisibleBeat, 8)''',
 '''        val firstPreparedBeat = (firstVisibleBeat - 2).coerceAtLeast(0)
         startupRevealSession.begin(firstPreparedBeat, firstVisibleBeat)
-        waveformCache.prewarm(firstPreparedBeat, 10)''')
+        waveformCache.prewarm(firstPreparedBeat, 16)''')
+replace_once(canvas,
+'''        val offset = ecgScrollOffset(frameTimeMs, settings.speed, small, frameFractionMs)''',
+'''        val liveOffset = ecgScrollOffset(frameTimeMs, settings.speed, small, frameFractionMs)
+        startupRevealSession.holdScrollOffset(liveOffset)
+        val offset = startupRevealSession.effectiveScrollOffset(liveOffset)''')
 replace_once(canvas,
 '''        val canvasWidth = size.width.coerceAtLeast(1f)
         val sampleStep''',
@@ -83,7 +88,7 @@ replace_once(canvas,
             }
         }
         if (!startupRevealSession.isComplete() && revealFrontX >= canvasWidth && rightEdgeReady) {
-            startupRevealSession.markLeadViewportReady(lead)
+            startupRevealSession.markLeadViewportReady(lead, liveOffset)
         }
         drawPath(path, trace, style = waveformStroke)''')
 
