@@ -26,19 +26,21 @@ replace_once(
     "Stop passing shared session to each panel"
 )
 replace_once(
-    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>, sharedStartupRevealSession: EcgStartupRevealSession? = null) {',
     'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>) {',
-    "Remove shared-session parameter"
+    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>, sharedStartupRevealSession: EcgStartupRevealSession? = null) {',
+    "Keep optional shared session for TV callers"
 )
 replace_once(
     '''    val startupRevealSession = sharedStartupRevealSession ?: remember(lead) {
         EcgStartupRevealSession(setOf(lead))
     }''',
-    '''    // Each lead owns its readiness gate. A slow or failed profile build in one
-    // panel must never blank the other eleven panels in the standard 12-lead grid.
-    // All panels still share the same simulation clock, so their ECG timing stays aligned.
-    val startupRevealSession = remember(lead) { EcgStartupRevealSession(setOf(lead)) }''',
-    "Give every trace its own readiness gate"
+    '''    // Each grid panel gets its own readiness gate unless a specialized caller
+    // (for example, TV composition) explicitly supplies a shared session.
+    // All panels still share the simulation clock, preserving ECG synchronization.
+    val startupRevealSession = sharedStartupRevealSession ?: remember(lead) {
+        EcgStartupRevealSession(setOf(lead))
+    }''',
+    "Give each standard-grid trace its own readiness gate"
 )
 canvas.write_text(source)
 
