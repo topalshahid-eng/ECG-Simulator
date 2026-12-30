@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
-import os
+import os  # used to locate the extracted project tree
 
 root = Path(os.environ["PROJECT_ROOT"])
 canvas = root / "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
