@@ -33,9 +33,10 @@ jobs:
           }
           for before, after in replacements.items():
               count = s.count(before)
-              if count == 0:
-                  raise SystemExit("Expected stale assertion not found: " + before)
-              s = s.replace(before, after)
+              if count:
+                  s = s.replace(before, after)
+              elif after not in s:
+                  raise SystemExit("Neither stale nor updated assertion found: " + before)
           open(p, "w").write(s)
           PY
           grep -E 'versionCode = 302|versionName = "1.1.192"' source-project/app/build.gradle.kts
@@ -55,7 +56,7 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging source-project/app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.example.ecgsimulator' versionCode='302' versionName='1.1.192'"
           python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET, sys
+          import glob, xml.etree.ElementTree as ET
           files = glob.glob('source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml')
           totals = [0, 0, 0, 0]
           for f in files:
