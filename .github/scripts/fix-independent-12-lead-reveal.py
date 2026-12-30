@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re
+import os
+
+root = Path(os.environ["PROJECT_ROOT"])
+canvas = root / "app/src/main/java/com/example/ecgsimulator/EcgCanvas.kt"
+source = canvas.read_text()
+
+def replace_once(old: str, new: str, label: str) -> None:
+    global source
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected one target, found {count}")
+    source = source.replace(old, new, 1)
+
+replace_once(
+    '    val startupRevealSession = remember(leads.toSet()) { EcgStartupRevealSession(leads.toSet()) }\n',
+    '',
+    "Remove shared 12-lead reveal session"
+)
+replace_once(
+    '                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs, startupRevealSession)',
+    '                            EcgTrace(Modifier.fillMaxWidth().height(traceHeight), settings, lead, running, style, simulationTimeMs, language, simulationTimeFractionMs)',
+    "Stop passing shared session to each panel"
+)
+replace_once(
+    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>, sharedStartupRevealSession: EcgStartupRevealSession? = null) {',
+    'internal fun EcgTrace(modifier: Modifier, settings: EcgSettings, lead: String, running: Boolean, style: DisplayStyle, simulationTimeMs: State<Long>, language: String, simulationTimeFractionMs: State<Float>) {',
+    "Remove shared-session parameter"
+)
+replace_once(
+    '''    val startupRevealSession = sharedStartupRevealSession ?: remember(lead) {
+        EcgStartupRevealSession(setOf(lead))
+    }''',
+    '''    // Each lead owns its readiness gate. A slow or failed profile build in one
+    // panel must never blank the other eleven panels in the standard 12-lead grid.
+    // All panels still share the same simulation clock, so their ECG timing stays aligned.
+    val startupRevealSession = remember(lead) { EcgStartupRevealSession(setOf(lead)) }''',
+    "Give every trace its own readiness gate"
+)
+canvas.write_text(source)
+
+tests = root / "app/src/test/java/com/example/ecgsimulator/EcgStartupRevealSessionTest.kt"
+test_source = tests.read_text()
+anchor = 'class EcgStartupRevealSessionTest {\n'
+test = '''    @Test
+    fun eachLeadCanReleaseItsOwnTraceWithoutWaitingForOtherGridPanels() {
+        val leadI = EcgStartupRevealSession(setOf("I"))
+        val leadV1 = EcgStartupRevealSession(setOf("V1"))
+        leadI.begin(7, 10, "waveform", "viewport")
+        leadV1.begin(7, 10, "waveform", "viewport")
+
+        leadI.profileReady("I", 7, "waveform")
+
+        assertTrue(leadI.isBeatReady(7))
+        assertFalse(leadV1.isBeatReady(7))
+        assertFalse(leadI.isComplete())
+    }
+
+'''
+if test_source.count(anchor) != 1 or "eachLeadCanReleaseItsOwnTraceWithoutWaitingForOtherGridPanels" in test_source:
+    raise SystemExit("Could not safely insert independent-lead regression test")
+tests.write_text(test_source.replace(anchor, anchor + test, 1))
+
+gradle = root / "app/build.gradle.kts"
+g = gradle.read_text()
+m_code = re.search(r'(?m)^\s*versionCode\s*=\s*(\d+)\s*$', g)
+m_name = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', g)
+if not m_code or not m_name or (int(m_code.group(1)), m_name.group(1)) != (280, "1.1.170"):
+    raise SystemExit("Expected exact base version 1.1.170 / versionCode 280")
+g = g[:m_code.start(1)] + "281" + g[m_code.end(1):]
+m_name = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', g)
+g = g[:m_name.start(1)] + "1.1.171" + g[m_name.end(1):]
+gradle.write_text(g)
+(root / "RELEASE_NOTES_1.1.171.md").write_text("""# ECG Simulator 1.1.171
+
+- Fixed standard 12-lead startup gating: each lead prepares and reveals independently.
+- A delayed waveform profile in one panel can no longer hold all other panels at an isoelectric baseline.
+- All 12 traces continue to use the same simulation clock, preserving beat timing and synchronization.
+- The single-lead reveal path and waveform rendering algorithm are otherwise unchanged.
+""")
+print("Applied independent per-lead reveal gating and bumped version to 1.1.171.")
