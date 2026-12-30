@@ -50,6 +50,9 @@ jobs:
           replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
               '    if (isSinusNodeDroppedBeat(settings.rhythm, beatNo)) return null',
               '    if (isSinusNodeDroppedBeat(settings.rhythm, beatNo) || isTachyBradyPauseCycle(settings.rhythm, beatNo)) return null')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val blockEffect = if (conductionDropsQrs || nonCaptureSuppressesIntrinsic || sinusNodeDroppedBeat) 0f else 1f',
+              '    val blockEffect = if (conductionDropsQrs || nonCaptureSuppressesIntrinsic || sinusNodeDroppedBeat || isTachyBradyPauseCycle(s.rhythm, beatNo)) 0f else 1f')
           replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
               '    return when {\n        dualPaced -> pacingQrsCenter(mode, true, settings.pacingAvDelay, rr)',
               '    return when {\n        isTachyBradyTachyCycle(settings.rhythm, beatNo) -> 0.25f\n        dualPaced -> pacingQrsCenter(mode, true, settings.pacingAvDelay, rr)')
@@ -123,6 +126,12 @@ jobs:
                   assertNull(ventricularQrsPhase(settings, 7))
                   assertNull(ventricularQrsPhase(settings, 8))
                   assertNotNull(ventricularQrsPhase(settings, 0))
+              }
+
+              @Test fun postTachyPauseSuppressesBothPAndQrsOnTheTrace() {
+                  val settings = applyScenarioSelection(EcgSettings(), 0, "Тахи-бради синдром")
+                  assertTrue(kotlin.math.abs(ecgWave(0.50f, settings, "II", false, false, 7)) < 0.05f)
+                  assertTrue(kotlin.math.abs(ecgWave(0.50f, settings, "II", false, false, 8)) < 0.05f)
               }
 
               @Test fun allLeadWaveformsRemainFiniteAcrossEveryPhase() {
