@@ -134,7 +134,7 @@ jobs:
                   val beat=(0..12).first { atrialParasystoleEventPhase(it,rr)!=null }
                   val p=atrialParasystoleEventPhase(beat,rr)!!
                   val ectopic=ecgWave(p,s,"II",false,false,beat)
-                  val baseline=ecgWave(0.30f,s.copy(rhythm="Синусовый ритм"),"II",false,false,beat)
+                  val baseline=ecgWave(p,s.copy(rhythm="Синусовый ритм"),"II",false,false,beat)
                   assertTrue(kotlin.math.abs(ectopic-baseline)>0.04f)
                   val q=atrialParasystoleConductedQrsPhase(beat,rr,s.pr,0.50f)
                   assertNotNull(q)
