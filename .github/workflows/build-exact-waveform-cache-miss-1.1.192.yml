@@ -4,6 +4,7 @@ on:
     paths:
       - ".github/workflows/build-exact-waveform-cache-miss-1.1.192.yml"
       - ".github/scripts/fix-exact-waveform-cache-miss-1.1.192.patch.gz.b64"
+      - ".github/scripts/fix-exact-waveform-cache-miss-tests-1.1.192.patch.gz.b64"
   workflow_dispatch:
 jobs:
   build:
@@ -21,8 +22,9 @@ jobs:
       - name: Apply exact cache-miss correction
         run: |
           base64 -d .github/scripts/fix-exact-waveform-cache-miss-1.1.192.patch.gz.b64 | gunzip > /tmp/fix192.patch
-          git -C source-project apply --check "$GITHUB_WORKSPACE"/../tmp/fix192.patch 2>/dev/null || true
+          base64 -d .github/scripts/fix-exact-waveform-cache-miss-tests-1.1.192.patch.gz.b64 | gunzip > /tmp/tests192.patch
           patch --batch -p1 -d source-project < /tmp/fix192.patch
+          patch --batch -p1 -d source-project < /tmp/tests192.patch
           grep -E 'versionCode = 302|versionName = "1.1.192"' source-project/app/build.gradle.kts
       - uses: actions/setup-java@v4
         with:
