@@ -4,7 +4,6 @@ on:
     paths:
       - ".github/workflows/build-exact-waveform-cache-miss-1.1.192.yml"
       - ".github/scripts/fix-exact-waveform-cache-miss-1.1.192.patch.gz.b64"
-      - ".github/scripts/fix-exact-waveform-cache-miss-tests-1.1.192.patch.gz.b64"
   workflow_dispatch:
 jobs:
   build:
@@ -22,9 +21,23 @@ jobs:
       - name: Apply exact cache-miss correction
         run: |
           base64 -d .github/scripts/fix-exact-waveform-cache-miss-1.1.192.patch.gz.b64 | gunzip > /tmp/fix192.patch
-          base64 -d .github/scripts/fix-exact-waveform-cache-miss-tests-1.1.192.patch.gz.b64 | gunzip > /tmp/tests192.patch
           patch --batch -p1 -d source-project < /tmp/fix192.patch
-          patch --batch -p1 -d source-project < /tmp/tests192.patch
+          python3 - <<'PY'
+          p = "source-project/app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheTest.kt"
+          s = open(p).read()
+          replacements = {
+              'assertEquals("Failed profile must not trigger caller-thread synthesis", 0f, cache.sample(phase, 21), 0.00001f)': 'assertEquals("Cache miss must preserve the requested beat morphology", expected, cache.sample(phase, 21), 0.003f)',
+              'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 34), 0.00001f)': 'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 34), 0.003f)',
+              'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 33), 0.00001f)': 'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 33), 0.003f)',
+              'assertEquals("A cold cache must return immediately without UI-thread waveform synthesis", 0f, result.get(5, TimeUnit.SECONDS), 0.00001f)': 'assertEquals("Concurrent cold-cache misses must preserve the requested beat", expected, result.get(5, TimeUnit.SECONDS), 0.003f)',
+          }
+          for before, after in replacements.items():
+              count = s.count(before)
+              if count == 0:
+                  raise SystemExit("Expected stale assertion not found: " + before)
+              s = s.replace(before, after)
+          open(p, "w").write(s)
+          PY
           grep -E 'versionCode = 302|versionName = "1.1.192"' source-project/app/build.gradle.kts
       - uses: actions/setup-java@v4
         with:
