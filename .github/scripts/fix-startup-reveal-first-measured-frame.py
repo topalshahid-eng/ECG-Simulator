@@ -84,15 +84,15 @@ replace_once(
 gradle = root / "app/build.gradle.kts"
 import re
 gradle_text = gradle.read_text()
-code_match = re.search(r'(?m)^\\s*versionCode\\s*=\\s*(\\d+)\\s*$', gradle_text)
-name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"\\s*$', gradle_text)
+code_match = re.search(r'(?m)^\s*versionCode\s*=\s*(\d+)\s*$', gradle_text)
+name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle_text)
 if not code_match or not name_match:
     raise SystemExit("Could not parse app version; refusing to overwrite")
 current_code = int(code_match.group(1))
 current_name = name_match.group(1)
 if (current_code, current_name) == (278, "1.1.168"):
     gradle_text = gradle_text[:code_match.start(1)] + "279" + gradle_text[code_match.end(1):]
-    name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"\\s*$', gradle_text)
+    name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle_text)
     gradle_text = gradle_text[:name_match.start(1)] + "1.1.169" + gradle_text[name_match.end(1):]
 elif (current_code, current_name) != (279, "1.1.169"):
     raise SystemExit(f"Unexpected app version before bump: code={current_code}, name={current_name}")
