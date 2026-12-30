@@ -78,31 +78,29 @@ jobs:
 
           test_path = root / "app/src/test/java/com/example/ecgsimulator/EcgRenderedMorphologyTest.kt"
           test = test_path.read_text()
-          if "import org.junit.Assert.assertEquals" not in test:
-              test = test.replace("import org.junit.Assert.assertTrue\\n", "import org.junit.Assert.assertEquals\\nimport org.junit.Assert.assertTrue\\n", 1)
           anchor = '    @Test fun tricyclicOverdoseWidensQrsAndAddsTerminalAvrR() {'
           metabolic_test = (
-              "    @Test fun metabolicElectrolyteScenariosHaveDistinctWaveformCues() {\n"
-              "        val normal = EcgSettings(heartRate = 72f, qrs = 90f)\n"
-              "        val baselineWidth = renderedFwhm(normal)\n"
-              "        val hyperMg = applyScenarioSelection(normal, 4, \"Гипермагниемия\")\n"
-              "        assertTrue("Hypermagnesemia should prolong PR", effectivePrMs(hyperMg) == 220f)\n"
-              "        assertTrue(\"Hypermagnesemia should modestly widen QRS\", renderedFwhm(hyperMg) > baselineWidth + 3f)\n"
-              "        val hyperthermia = applyScenarioSelection(normal, 4, \"Гипертермия\")\n"
-              "        assertTrue("Hyperthermia should shorten QT", hyperthermia.qt == 350f)\n"
-              "        val acidosis = applyScenarioSelection(normal, 4, \"Ацидоз (ЭКГ-признаки)\")\n"
-              "        assertTrue(\"Acidosis teaching cue should widen QRS modestly\", renderedFwhm(acidosis) > baselineWidth + 2f)\n"
-              "        val alkalosis = applyScenarioSelection(normal, 4, \"Алкалоз (ЭКГ-признаки)\")\n"
-              "        val center = ventricularQrsPhase(normal, 0)!!\n"
-              "        val rr = 60000f / 72f\n"
-              "        val alkalosisU = (0..80).maxOf { i -> ecgWave(center + 0.10f + i * 0.005f, alkalosis, \"V4\", false, false, 0) }\n"
-              "        val normalU = (0..80).maxOf { i -> ecgWave(center + 0.10f + i * 0.005f, normal, \"V4\", false, false, 0) }\n"
-              "        assertTrue(\"Alkalosis cue should accentuate a small U wave\", alkalosisU > normalU + 0.04f)\n"
-              "        val hypoxia = applyScenarioSelection(normal, 4, \"Гипоксия (ЭКГ-признаки)\")\n"
-              "        val stPhase = center + 100f / rr\n"
-              "        val hypoxiaSt = ecgWave(stPhase, hypoxia, \"V3\", false, false, 0) - ecgWave(stPhase, normal, \"V3\", false, false, 0)\n"
-              "        assertTrue(\"Hypoxia cue should produce anterior ST depression\", hypoxiaSt < -0.08f)\n"
-              "    }\n"
+              '    @Test fun metabolicElectrolyteScenariosHaveDistinctWaveformCues() {\\n'
+              '        val normal = EcgSettings(heartRate = 72f, qrs = 90f)\\n'
+              '        val baselineWidth = renderedFwhm(normal)\\n'
+              '        val hyperMg = applyScenarioSelection(normal, 4, "Гипермагниемия")\\n'
+              '        assertTrue("Hypermagnesemia should prolong PR", effectivePrMs(hyperMg) == 220f)\\n'
+              '        assertTrue("Hypermagnesemia should modestly widen QRS", renderedFwhm(hyperMg) > baselineWidth + 3f)\\n'
+              '        val hyperthermia = applyScenarioSelection(normal, 4, "Гипертермия")\\n'
+              '        assertTrue("Hyperthermia should shorten QT", hyperthermia.qt == 350f)\\n'
+              '        val acidosis = applyScenarioSelection(normal, 4, "Ацидоз (ЭКГ-признаки)")\\n'
+              '        assertTrue("Acidosis teaching cue should widen QRS modestly", renderedFwhm(acidosis) > baselineWidth + 2f)\\n'
+              '        val alkalosis = applyScenarioSelection(normal, 4, "Алкалоз (ЭКГ-признаки)")\\n'
+              '        val center = ventricularQrsPhase(normal, 0)!!\\n'
+              '        val rr = 60000f / 72f\\n'
+              '        val alkalosisU = (0..80).maxOf { i -> ecgWave(center + 0.10f + i * 0.005f, alkalosis, "V4", false, false, 0) }\\n'
+              '        val normalU = (0..80).maxOf { i -> ecgWave(center + 0.10f + i * 0.005f, normal, "V4", false, false, 0) }\\n'
+              '        assertTrue("Alkalosis cue should accentuate a small U wave", alkalosisU > normalU + 0.04f)\\n'
+              '        val hypoxia = applyScenarioSelection(normal, 4, "Гипоксия (ЭКГ-признаки)")\\n'
+              '        val stPhase = center + 100f / rr\\n'
+              '        val hypoxiaSt = ecgWave(stPhase, hypoxia, "V3", false, false, 0) - ecgWave(stPhase, normal, "V3", false, false, 0)\\n'
+              '        assertTrue("Hypoxia cue should produce anterior ST depression", hypoxiaSt < -0.08f)\\n'
+              '    }\\n'
           )
           if test.count(anchor) != 1:
               raise SystemExit("Could not locate toxicology test insertion point")
