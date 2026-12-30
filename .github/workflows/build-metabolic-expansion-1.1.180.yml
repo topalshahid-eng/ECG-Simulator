@@ -78,7 +78,7 @@ jobs:
 
           test_path = root / "app/src/test/java/com/example/ecgsimulator/EcgRenderedMorphologyTest.kt"
           test = test_path.read_text()
-          anchor = '    @Test fun tricyclicOverdoseWidensQrsAndAddsTerminalAvrR() {'
+          if "import org.junit.Assert.assertEquals" not in test:\n              test = test.replace("import org.junit.Assert.assertTrue\\n", "import org.junit.Assert.assertEquals\\nimport org.junit.Assert.assertTrue\\n", 1)\n          anchor = '    @Test fun tricyclicOverdoseWidensQrsAndAddsTerminalAvrR() {'
           metabolic_test = (
               "    @Test fun metabolicElectrolyteScenariosHaveDistinctWaveformCues() {\n"
               "        val normal = EcgSettings(heartRate = 72f, qrs = 90f)\n"
