@@ -10,13 +10,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Download 1.1.180 source artifact
+      - name: Download 1.1.181 source artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 52774739462 -R ${{ github.repository }} -n ECG-Simulator-1.1.180-build -D /tmp/base-artifact
+          gh run download 52777696162 -R ${{ github.repository }} -n ECG-Simulator-1.1.181-build -D /tmp/base-artifact
           mkdir -p source-project
-          SOURCE_ZIP="$(find /tmp/base-artifact -type f -name 'ECG-Simulator-1.1.180-source-project.zip' -print -quit)"
+          SOURCE_ZIP="$(find /tmp/base-artifact -type f -name 'ECG-Simulator-1.1.181-source-project.zip' -print -quit)"
           test -n "$SOURCE_ZIP"
           unzip -q "$SOURCE_ZIP" -d source-project
       - name: Apply AV dissociation model
@@ -33,7 +33,7 @@ jobs:
               path.write_text(src.replace(old, new, 1))
 
           replace("app/build.gradle.kts",
-              'versionCode = 291\n        versionName = "1.1.182"',
+              'versionCode = 291\n        versionName = "1.1.181"',
               'versionCode = 292\n        versionName = "1.1.182"')
           replace("app/src/main/java/com/example/ecgsimulator/EcgModels.kt",
               '    "Синдром слабости синусового узла (бради-форма)",\n',
