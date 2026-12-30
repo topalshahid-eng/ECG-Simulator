@@ -33,7 +33,7 @@ jobs:
               path.write_text(src.replace(old, new, 1))
 
           replace("app/build.gradle.kts",
-              'versionCode = 292\n        versionName = "1.1.183"',
+              'versionCode = 292\n        versionName = "1.1.182"',
               'versionCode = 293\n        versionName = "1.1.183"')
           replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
               'internal fun isSinoatrialCompleteBlock(rhythm: String): Boolean = rhythm == "СА-блокада III"',
