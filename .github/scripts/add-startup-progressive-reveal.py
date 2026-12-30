@@ -65,7 +65,7 @@ replace_once(canvas,
 '''        val canvasWidth = size.width.coerceAtLeast(1f)
         val sweepSpeedPxPerSecond = small * settings.speed.coerceIn(25, 50).toFloat()
         val revealFrontX = startupRevealSession.revealFrontPx(canvasWidth, sweepSpeedPxPerSecond)
-        var rightEdgeReady = false
+        var leftEdgeReady = false
         var segmentOpen = false
         val sampleStep''')
 replace_once(canvas,
@@ -75,19 +75,20 @@ replace_once(canvas,
         }
         drawPath(path, trace, style = waveformStroke)''',
 '''            val beatReady = startupRevealSession.isBeatReady(beatNo)
-            val insideReveal = startupRevealSession.isComplete() || px <= revealFrontX
+            // Reveal from the right edge toward the left; keep x/time ordering intact.
+            val insideReveal = startupRevealSession.isComplete() || px >= revealFrontX
             if (beatReady && insideReveal) {
                 val signal = waveformFrameSampler.sample(p, beatNo)
                 val yy = baseline - signal * amplitude
                 if (!segmentOpen) path.moveTo(px, yy) else path.lineTo(px, yy)
                 segmentOpen = true
-                if (sampleIndex == sampleCount) rightEdgeReady = true
+                if (sampleIndex == 0) leftEdgeReady = true
             } else {
                 segmentOpen = false
-                if (sampleIndex == sampleCount) rightEdgeReady = false
+                if (sampleIndex == 0) leftEdgeReady = false
             }
         }
-        if (!startupRevealSession.isComplete() && revealFrontX >= canvasWidth && rightEdgeReady) {
+        if (!startupRevealSession.isComplete() && revealFrontX <= 0f && leftEdgeReady) {
             startupRevealSession.markLeadViewportReady(lead, liveOffset)
         }
         drawPath(path, trace, style = waveformStroke)''')
