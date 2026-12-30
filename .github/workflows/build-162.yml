@@ -1,4 +1,4 @@
-name: Build ECG Simulator 1.1.162 APK # fix frontal lead projection return
+name: Build ECG Simulator 1.1.163 APK # fix frontal lead projection return
 on:
   workflow_dispatch:
   push:
@@ -81,6 +81,9 @@ on:
       - '.github/scripts/stage-visible-waveform-prewarm.py'
       - '.github/scripts/skip-unused-waveform-conduction-work.py'
       - '.github/scripts/remove-ui-thread-waveform-fallback.py'
+      - '.github/scripts/add-beat-context.py'
+      - '.github/scripts/share-cardiac-cycle-context-across-leads.py'
+      - '.github/scripts/bump-version-163.py'
       - '.github/scripts/patch-four-column-lead-grid.py'
       - '.github/scripts/fix-phone-landscape-four-columns.py'
       - '.github/scripts/extract-monitor-audio-cue.py'
@@ -444,6 +447,21 @@ jobs:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/remove-ui-thread-waveform-fallback.py
 
+      - name: Reuse immutable cardiac-cycle context across waveform samples
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/add-beat-context.py
+
+      - name: Share one cardiac-cycle context across all leads
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/share-cardiac-cycle-context-across-leads.py
+
+      - name: Set release version to 1.1.163
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/bump-version-163.py
+
       - name: Arrange standard, right and dorsal leads in four vertical columns
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
@@ -473,13 +491,13 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          zip -qr /tmp/ECG-Simulator-1.1.162-source-project.zip . -x '*/.gradle/*' '*/build/*'
-          mv /tmp/ECG-Simulator-1.1.162-source-project.zip "$GITHUB_WORKSPACE/ECG-Simulator-1.1.162-source-project.zip"
+          zip -qr /tmp/ECG-Simulator-1.1.163-source-project.zip . -x '*/.gradle/*' '*/build/*'
+          mv /tmp/ECG-Simulator-1.1.163-source-project.zip "$GITHUB_WORKSPACE/ECG-Simulator-1.1.163-source-project.zip"
       - name: Upload complete source project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: ECG-Simulator-1.1.162-source-project
-          path: ECG-Simulator-1.1.162-source-project.zip
+          name: ECG-Simulator-1.1.163-source-project
+          path: ECG-Simulator-1.1.163-source-project.zip
           if-no-files-found: error
           retention-days: 30
       - name: Build debug APK
@@ -488,7 +506,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ECG-Simulator-1.1.162-debug-apk
+          name: ECG-Simulator-1.1.163-debug-apk
           path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -496,7 +514,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ECG-Simulator-1.1.162-test-reports
+          name: ECG-Simulator-1.1.163-test-reports
           path: ${{ env.PROJECT_ROOT }}/app/build/reports/tests/testDebugUnitTest
           if-no-files-found: ignore
           retention-days: 14
