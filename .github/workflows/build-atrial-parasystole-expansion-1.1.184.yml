@@ -42,7 +42,7 @@ jobs:
           internal fun atrialParasystoleEventPhase(beatNo: Int, rrMs: Float): Float? {
               val rr = rrMs.takeIf { it.isFinite() && it > 0f } ?: return null
               val period = 1_350f
-              val origin = rr * 0.18f
+              val origin = 180f
               val start = beatNo * rr
               val n = kotlin.math.ceil((start - origin) / period).toInt()
               val phase = (origin + n * period - start) / rr
@@ -64,10 +64,12 @@ jobs:
               val atrialParasystoleRrMs = 60_000f / waveformCycleRate(settings).coerceAtLeast(1f)
               val atrialParasystolePhase = if (settings.rhythm == "Парасистолия предсердная")
                   atrialParasystoleEventPhase(beatNo, atrialParasystoleRrMs) else null
-              val atrialParasystoleQrsPhase = if (atrialParasystolePhase != null)
-                  atrialParasystoleConductedQrsPhase(beatNo, atrialParasystoleRrMs,
-                      effectivePrMs(settings, beatNo), ventricularQrsPhase(settings, beatNo) ?: 0.50f)
-                  else null
+              val atrialParasystoleQrsPhase = if (atrialParasystolePhase != null && !settings.hasCompleteAvBlock()) {
+                  val sinusQrs = ventricularQrsPhase(settings, beatNo)
+                  sinusQrs?.let { atrialParasystoleConductedQrsPhase(
+                      beatNo, atrialParasystoleRrMs, effectivePrMs(settings, beatNo), it
+                  ) }
+              } else null
           }''')
           rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'    val independentPacing get() = cycle.independentPacing\n}','    val independentPacing get() = cycle.independentPacing\n    val atrialParasystolePhase get() = cycle.atrialParasystolePhase\n    val atrialParasystoleQrsPhase get() = cycle.atrialParasystoleQrsPhase\n}')
           rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'val atrial = (pWave + tachyBradySecondP) * pLeadScale(lead) * atrialScale * electrolytePAmplitude * (if (atrialPacingWavePresent) 1f else 0f)','''val atrialParasystolePhase = context.atrialParasystolePhase
@@ -131,7 +133,9 @@ jobs:
               @Test fun extraPAndConductedQrsArePresentAndAllLeadsStayFinite() {
                   val s=applyScenarioSelection(EcgSettings(),0,"Парасистолия предсердная")
                   val rr=60000f/s.heartRate
-                  val beat=(0..12).first { atrialParasystoleEventPhase(it,rr)!=null }
+                  val beat=(0..20).first {
+                      atrialParasystoleConductedQrsPhase(it,rr,s.pr,0.50f)!=null
+                  }
                   val p=atrialParasystoleEventPhase(beat,rr)!!
                   val ectopic=ecgWave(p,s,"II",false,false,beat)
                   val baseline=ecgWave(p,s.copy(rhythm="Синусовый ритм"),"II",false,false,beat)
