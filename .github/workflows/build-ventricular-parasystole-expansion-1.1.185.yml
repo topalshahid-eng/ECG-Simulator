@@ -1,4 +1,47 @@
-name: test
+name: Build ECG Simulator 1.1.185 — Ventricular parasystole
 on:
+  push:
+    paths:
+      - ".github/workflows/build-ventricular-parasystole-expansion-1.1.185.yml"
+      - ".github/scripts/ventricular-parasystole-1.1.185.patch.gz.b64"
   workflow_dispatch:
-jobs: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 1.1.184 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52785719739 -R ${{ github.repository }} -n ECG-Simulator-1.1.184-build -D /tmp/base
+          mkdir -p source-project
+          unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.184-source-project.zip' -print -quit)" -d source-project
+      - name: Apply ventricular parasystole patch
+        run: |
+          base64 -d .github/scripts/ventricular-parasystole-1.1.185.patch.gz.b64 | gunzip > /tmp/ventricular185.patch
+          patch --batch -p1 -d source-project < /tmp/ventricular185.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Package source project
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.185-source-project.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.185-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.185-source-project.zip
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
