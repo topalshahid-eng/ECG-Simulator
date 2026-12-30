@@ -16,9 +16,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download 52758762908 -R ${{ github.repository }} -n ECG-Simulator-1.1.177-build -D /tmp/base-artifact
-          mkdir -p /tmp/base source-project
-          unzip -q /tmp/base-artifact/*.zip -d /tmp/base
-          SOURCE_ZIP="$(find /tmp/base -type f -name 'ECG-Simulator-1.1.177-source-project.zip' -print -quit)"
+          mkdir -p source-project
+          SOURCE_ZIP="$(find /tmp/base-artifact -type f -name 'ECG-Simulator-1.1.177-source-project.zip' -print -quit)"
           test -n "$SOURCE_ZIP"
           unzip -q "$SOURCE_ZIP" -d source-project
       - name: Apply electrolyte expansion patch
