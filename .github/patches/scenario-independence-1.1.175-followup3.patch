@@ -51,3 +51,6 @@
      if (selectedRhythm in setOf(
              EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES, EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER,
              EcgRhythmKeys.VENTRICULAR_TACHYCARDIA, EcgRhythmKeys.TORSADES, "Двунаправленная ЖТ", EcgRhythmKeys.AIVR
+         )) return false
+     return settings.effectiveConduction() != "WPW"
+ }
