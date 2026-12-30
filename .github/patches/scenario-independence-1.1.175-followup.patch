@@ -1,0 +1,104 @@
+--- a/app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt
+@@ -104,9 +104,14 @@
+             "Синусовый ритм" -> 72f
+             "Брадикардия" -> 48f
+             "Тахикардия", "Фибрилляция предсердий" -> 125f
+-            "Трепетание предсердий", "Трепетание предсердий 2:1", "Предсердная тахикардия" -> 150f
++            "Трепетание предсердий", "Трепетание предсердий 2:1", "Предсердная тахикардия", "Предсердная тахикардия 2:1" -> 150f
++            "Трепетание предсердий 3:1" -> 100f
++            "Наджелудочковая тахикардия", "AVNRT", "AVRT (ортодромная)" -> 180f
++            "Узловой ритм" -> 50f
++            "Узловая тахикардия" -> 140f
++            "Ускоренный идиовентрикулярный ритм" -> 80f
+             "ЖТ", "Полиморфная ЖТ (torsades)", "Двунаправленная ЖТ" -> 180f
+-            "Асистолия", "Фибрилляция желудочков", "Трепетание желудочков" -> 0f
++            "Асистолия", "Асистолия с зубцами P", "Фибрилляция желудочков", "Трепетание желудочков" -> 0f
+             else -> result.heartRate
+         }
+         result = result.copy(rhythm = rhythm, heartRate = nextRate)
+--- a/app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt
+@@ -62,6 +62,9 @@
+ internal fun EcgSettings.hasCompleteAvBlock(): Boolean =
+     effectiveConduction().startsWith("AV-блокада III") || effectiveConduction() == "Блокада ножки + AV-блокада III"
+ 
++internal fun EcgSettings.hasWideConductionQrs(): Boolean =
++    effectiveConduction().contains("широким QRS") || effectiveBundleBranchFinding() in setOf("БЛНПГ", "БПНПГ")
++
+ internal fun EcgSettings.hasMobitzI(): Boolean = effectiveConduction() == "AV-блокада II — Mobitz I"
+ internal fun EcgSettings.hasMobitzII(): Boolean = effectiveConduction() == "AV-блокада II — Mobitz II"
+ 
+--- a/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
+@@ -233,7 +233,7 @@
+     val pacingCapturePresent = !pacingNonCapture && !pacingOutputFailure &&
+         !(pacingOversensing && Math.floorMod(beatNo, 3) == 1) &&
+         (!pacingUndersensing || undersensingEvent) && ventricularOutputAdequate
+-    val broadQrs = if (pvc || vt || conductionFinding == "БЛНПГ" || conductionFinding == "БПНПГ" || s.effectiveConduction().contains("широким QRS") || hyperKSevere || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent)) 1.65f else 1f
++    val broadQrs = if (pvc || vt || s.hasWideConductionQrs() || hyperKSevere || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent)) 1.65f else 1f
+     // QRS duration is applied exactly once. The prior implementation multiplied
+     // the entered duration by qrs/90 a second time, making the width grow
+     // quadratically as the user increased the QRS setting.
+--- a/app/src/main/java/com/example/ecgsimulator/EcgQrsMeasurement.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgQrsMeasurement.kt
+@@ -43,7 +43,7 @@
+     val center = ventricularQrsPhase(settings, beatNo) ?: return null
+ 
+     val wideMorphology = pvc || ventricularTachycardia ||
+-        settings.effectiveBundleBranchFinding() in setOf("БЛНПГ", "БПНПГ") ||
++        settings.hasWideConductionQrs() ||
+         settings.effectiveElectrolyte() == "Гиперкалиемия — выраженная" ||
+         pacingScenario
+     val morphologyScale = if (wideMorphology) 1.65f else 1f
+--- a/app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt
+@@ -13,6 +13,17 @@
+ }
+ 
+ // Canonical ventricular activation timing shared by waveform, interval measurement and audio.
++
++internal fun effectivePrMs(settings: EcgSettings, beatNo: Int = 0): Float = when {
++    settings.effectiveConduction() in setOf(
++        "AV-блокада I", "БЛНПГ + AV-блокада I (трифасцикулярная)",
++        "БПНПГ + AV-блокада I (бифасцикулярная)"
++    ) -> settings.pr.coerceAtLeast(240f)
++    settings.hasMobitzI() -> wenckebachConduction(beatNo, settings.pr).prMs
++    settings.hasMobitzII() -> mobitzIiConduction(beatNo, settings.pr).prMs
++    else -> settings.pr
++}
++
+ internal fun ventricularQrsPhase(settings: EcgSettings, beatNo: Int): Float? {
+     if (settings.rhythm in setOf(EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES,
+             EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER) ||
+--- a/app/src/main/java/com/example/ecgsimulator/EcgUi.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgUi.kt
+@@ -437,7 +437,7 @@
+                 val qtcFValue = if (displayedRate > 0f) qtcFridericia(settings.qt, displayedRate) else null
+                 val metricCatalogue = listOf(
+                     MainMetric("HR", tr(if (settings.hasCompleteAvBlock()) "Частота желудочков" else "ЧСС", language), if (asystole) "—" else displayedRate.toInt().toString(), tr("уд/мин", language), metricColor(if (asystole) null else displayedRate, 60f, 100f, 50f, 120f)),
+-                    MainMetric("PR", "PR", if (atrialFibrillation || flutter || asystole || settings.rhythm.contains("желудочковая тахикардия", true)) "—" else settings.pr.toInt().toString(), "мс", metricColor(if (atrialFibrillation || flutter || asystole) null else settings.pr, 120f, 200f, 100f, 280f)),
++                    MainMetric("PR", "PR", if (atrialFibrillation || flutter || asystole || settings.hasCompleteAvBlock() || settings.rhythm.contains("желудочковая тахикардия", true)) "—" else effectivePrMs(settings).toInt().toString(), "мс", metricColor(if (atrialFibrillation || flutter || asystole || settings.hasCompleteAvBlock()) null else effectivePrMs(settings), 120f, 200f, 100f, 280f)),
+                     MainMetric("QRS", "QRS", if (asystole) "—" else settings.qrs.toInt().toString(), "мс", metricColor(if (asystole) null else settings.qrs, 0f, 119f, 0f, 160f)),
+                     MainMetric("QTCB", "QTcB", qtcb?.toInt()?.toString() ?: "—", if (qtcb != null) "мс" else "", metricColor(qtcb, 350f, 450f, 330f, 500f)),
+                     MainMetric("QT", "QT", if (asystole) "—" else settings.qt.toInt().toString(), tr("мс", language), metricColor(if (asystole) null else settings.qt, 350f, 450f, 300f, 500f)),
+--- a/app/src/test/java/com/example/ecgsimulator/ScenarioConflictMatrixTest.kt
++++ b/app/src/test/java/com/example/ecgsimulator/ScenarioConflictMatrixTest.kt
+@@ -192,6 +192,17 @@
+         assertEquals(40f, displayedHeartRate(complete), 0f)
+     }
+ 
++    @Test fun firstDegreeAvBlockRaisesPrAndWideCompleteBlockIsBroad() {
++        val tachy = applyScenarioSelection(EcgSettings(), 0, "Тахикардия")
++        val firstDegree = applyScenarioSelection(tachy, 1, "AV-блокада I")
++        assertEquals(240f, effectivePrMs(firstDegree), 0f)
++        val narrow = applyScenarioSelection(tachy, 1, "AV-блокада III с узким QRS")
++        val wide = applyScenarioSelection(tachy, 1, "AV-блокада III с широким QRS")
++        assertTrue(wide.hasWideConductionQrs())
++        assertFalse(narrow.hasWideConductionQrs())
++        assertTrue(measureQrsPeakToPeak(wide, "V2", false, false)!! > 0f)
++    }
++
+     @Test fun dualChamberPacingOverridesIntermittentAvConductionDrops() {
+         val tachy = applyScenarioSelection(EcgSettings(), 0, "Тахикардия")
+         val mobitz = applyScenarioSelection(tachy, 1, "AV-блокада II — Mobitz II")
