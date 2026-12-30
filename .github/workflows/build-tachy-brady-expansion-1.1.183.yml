@@ -81,6 +81,12 @@ jobs:
                   gaussian(secondCenter + 35f / rrMs, qrsWidth, sAmp)
           } else 0f
           val qrs = (primaryQrs + tachyBradySecondQrs) * blockEffect''')
+          replace("app/src/test/java/com/example/ecgsimulator/AtrioventricularDissociationTest.kt",
+              'assertFalse(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))',
+              'assertTrue(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))')
+          replace("app/src/test/java/com/example/ecgsimulator/SinoatrialNodePatternsTest.kt",
+              'assertFalse(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))',
+              'assertTrue(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))')
           test = root / "app/src/test/java/com/example/ecgsimulator/TachyBradySyndromeTest.kt"
           test.write_text("""package com.example.ecgsimulator
 
