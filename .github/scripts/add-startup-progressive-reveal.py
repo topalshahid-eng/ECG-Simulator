@@ -53,7 +53,7 @@ replace_once(canvas,
 '''        waveformCache.prewarm(firstVisibleBeat, 8)''',
 '''        val firstPreparedBeat = (firstVisibleBeat - 2).coerceAtLeast(0)
         startupRevealSession.begin(firstPreparedBeat, firstVisibleBeat)
-        waveformCache.prewarm(firstPreparedBeat, 16)''')
+        waveformCache.prewarm(firstPreparedBeat, 32)''')
 replace_once(canvas,
 '''        val offset = ecgScrollOffset(frameTimeMs, settings.speed, small, frameFractionMs)''',
 '''        val liveOffset = ecgScrollOffset(frameTimeMs, settings.speed, small, frameFractionMs)
@@ -91,6 +91,10 @@ replace_once(canvas,
             startupRevealSession.markLeadViewportReady(lead, liveOffset)
         }
         drawPath(path, trace, style = waveformStroke)''')
+
+replace_once("app/src/main/java/com/example/ecgsimulator/EcgWaveformCache.kt",
+'''            prewarmRemaining = beatCount.coerceIn(1, 16)''',
+'''            prewarmRemaining = beatCount.coerceIn(1, 64)''')
 
 tv = "app/src/main/java/com/example/ecgsimulator/TvDisplayController.kt"
 replace_once(tv,
