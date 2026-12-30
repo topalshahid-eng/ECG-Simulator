@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/build-scenario-independence-1.1.176.yml"
-      - ".github/patches/scenario-independence-1.1.176.part*"
-      - ".github/patches/scenario-independence-1.1.176.patch.gz.b64"
-      - ".github/patches/scenario-independence-1.1.176-followup.patch"
-      - ".github/patches/scenario-independence-1.1.176-followup2.patch"
-      - ".github/patches/scenario-independence-1.1.176-followup3.patch"
-      - ".github/patches/scenario-independence-1.1.176-followup4.patch"
+      - ".github/workflows/build-scenario-independence-1.1.175.yml"
+      - ".github/patches/scenario-independence-1.1.175.part*"
+      - ".github/patches/scenario-independence-1.1.175.patch.gz.b64"
+      - ".github/patches/scenario-independence-1.1.175-followup.patch"
+      - ".github/patches/scenario-independence-1.1.175-followup2.patch"
+      - ".github/patches/scenario-independence-1.1.175-followup3.patch"
+      - ".github/patches/scenario-independence-1.1.175-followup4.patch"
       - ".github/patches/rhythm-expansion-1.1.176.patch.gz.b64"
 
 permissions:
@@ -39,18 +39,18 @@ jobs:
       - name: Apply scenario independence patches
         run: |
           set -euo pipefail
-          cat .github/patches/scenario-independence-1.1.176.patch.gz.b64 \
-              .github/patches/scenario-independence-1.1.176.part2 \
-              .github/patches/scenario-independence-1.1.176.part3 \
-              .github/patches/scenario-independence-1.1.176.part4 \
-              .github/patches/scenario-independence-1.1.176.part5 \
-              .github/patches/scenario-independence-1.1.176.part6 > scenario.patch.gz.b64
+          cat .github/patches/scenario-independence-1.1.175.patch.gz.b64 \
+              .github/patches/scenario-independence-1.1.175.part2 \
+              .github/patches/scenario-independence-1.1.175.part3 \
+              .github/patches/scenario-independence-1.1.175.part4 \
+              .github/patches/scenario-independence-1.1.175.part5 \
+              .github/patches/scenario-independence-1.1.175.part6 > scenario.patch.gz.b64
           base64 -d scenario.patch.gz.b64 | gzip -d > scenario-independence.patch
           patch --batch --forward -p1 -d source-project < scenario-independence.patch
-          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.176-followup.patch
-          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.176-followup2.patch
-          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.176-followup3.patch
-          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.176-followup4.patch
+          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup.patch
+          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup2.patch
+          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup3.patch
+          patch --batch --forward -p1 -d source-project < .github/patches/scenario-independence-1.1.175-followup4.patch
           base64 -d .github/patches/rhythm-expansion-1.1.176.patch.gz.b64 | gzip -d > rhythm-expansion-1.1.176.patch
           patch --batch --forward -p1 -d source-project < rhythm-expansion-1.1.176.patch
 
