@@ -1,0 +1,32 @@
+--- a/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
+@@ -474,8 +474,12 @@
+     val deltaWave = if (wpw) gaussian(qrsCenter - qrsWidth * 1.18f, qrsMorphologyComponentWidth(qrsWidth, 1.15f), deltaAmplitude) else 0f
+     // Tricyclic sodium-channel blockade: broaden the QRS and add a terminal
+     // positive aVR deflection (teaching pattern; not a toxicity severity scale).
++    // This is a lead-specific terminal aVR vector, not part of the global
++    // frontal-axis projection. Keep it outside ventricularScale so a normal
++    // +60-degree axis cannot invert the characteristic positive terminal R.
++    // It still follows dropped-QRS logic, just like the rest of depolarization.
+     val tricyclicTerminalR = if (tricyclicOverdose && lead == "aVR")
+-        gaussian(qrsCenter + 55f / rrMs, qrsMorphologyComponentWidth(qrsWidth, 3.2f), 0.48f) else 0f
++        gaussian(qrsCenter + 55f / rrMs, qrsMorphologyComponentWidth(qrsWidth, 3.2f), 0.48f) * blockEffect else 0f
+     val tAmplitude = when {
+         morphologyFinding == "Высокий T" || hyperKModerate || hyperKSevere -> 0.68f
+         digoxinEffect -> 0.18f
+@@ -658,7 +662,7 @@
+     // AV block III: P waves use an independent atrial clock (1.7:1 here), so
+     // their relationship to QRS complexes drifts over successive ventricular cycles.
+     // Mobitz I: PR progressively lengthens before a dropped QRS; Mobitz II: intermittent dropped QRS with stable PR.
+-    val qrs = (q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave + tricyclicTerminalR) * blockEffect
++    val qrs = (q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave) * blockEffect
+     // Narrow pacing artifacts precede atrial and ventricular depolarization.
+     // Their amplitude is intentionally exaggerated for visibility in this teaching display.
+     val postVentricularToAtrialMs = (1f - qrsCenter + 0.275f) * rrMs
+@@ -762,5 +766,5 @@
+         else -> if (severeHypothermia) 0.12f else 0.07f
+     }
+     val osbornWave = if (hypothermia) gaussian(qrsCenter + 0.055f, 0.012f, osbornAmplitude) else 0f
+-    return atrial + (qrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + repolarization + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike
++    return atrial + (qrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + tricyclicTerminalR + repolarization + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike
+ }
