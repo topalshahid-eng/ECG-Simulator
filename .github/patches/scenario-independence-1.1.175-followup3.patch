@@ -1,0 +1,53 @@
+--- a/app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt
+@@ -3,6 +3,15 @@
+ private const val DEFAULT_MORPHOLOGY = "Без дополнительных изменений"
+ private const val DEFAULT_ELECTROLYTES = "Без электролитных изменений"
+ private const val DEFAULT_CONDUCTION = "Без блокады"
++
++private val supportedConductionOptions = setOf(
++    "Без блокады", "AV-блокада I", "AV-блокада II — Mobitz I", "AV-блокада II — Mobitz II",
++    "AV-блокада II — 2:1", "AV-блокада II — 3:1", "AV-блокада III",
++    "AV-блокада III с узким QRS", "AV-блокада III с широким QRS", "БЛНПГ", "БПНПГ",
++    "БЛНПГ + AV-блокада I (трифасцикулярная)", "БПНПГ + AV-блокада I (бифасцикулярная)"
++)
++private val supportedMorphologyOptions = scenarioGroups[3].options.toSet().intersect(supportedFindings)
++private val supportedElectrolyteOptions = scenarioGroups[4].options.toSet().intersect(supportedFindings) + "Без электролитных изменений"
+ 
+ 
+ internal fun scenarioOptionHasWaveformSupport(option: EcgScenarioOptionId?): Boolean {
+@@ -32,7 +41,7 @@
+ }
+ 
+ internal fun EcgSettings.effectiveConduction(): String {
+-    if (scenarioConduction.isNotBlank() && scenarioOptionHasWaveformSupport(1, scenarioConduction)) return scenarioConduction
++    if (scenarioConduction.isNotBlank() && scenarioConduction in supportedConductionOptions) return scenarioConduction
+     return when {
+         rhythm.startsWith("AV-блокада") -> rhythm
+         finding in setOf("БЛНПГ", "БПНПГ") -> finding
+@@ -41,12 +50,12 @@
+ }
+ 
+ internal fun EcgSettings.effectiveMorphology(): String {
+-    if (scenarioMorphology.isNotBlank()) return scenarioMorphology.takeIf { scenarioOptionHasWaveformSupport(3, it) } ?: DEFAULT_MORPHOLOGY
++    if (scenarioMorphology.isNotBlank()) return scenarioMorphology.takeIf { it in supportedMorphologyOptions } ?: DEFAULT_MORPHOLOGY
+     return finding.takeIf { it in scenarioGroups[3].options } ?: DEFAULT_MORPHOLOGY
+ }
+ 
+ internal fun EcgSettings.effectiveElectrolyte(): String {
+-    if (scenarioElectrolyte.isNotBlank()) return scenarioElectrolyte.takeIf { scenarioOptionHasWaveformSupport(4, it) } ?: DEFAULT_ELECTROLYTES
++    if (scenarioElectrolyte.isNotBlank()) return scenarioElectrolyte.takeIf { it in supportedElectrolyteOptions } ?: DEFAULT_ELECTROLYTES
+     return finding.takeIf { it in scenarioGroups[4].options } ?: DEFAULT_ELECTROLYTES
+ }
+ 
+--- a/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
+@@ -67,7 +67,7 @@
+ 
+ internal fun hasIndependentPacingSelection(settings: EcgSettings): Boolean {
+     if (canonicalPacingMode(settings.scenarioPacing) == null && settings.scenarioPacing !in PACING_FAULT_RHYTHMS) return false
+-    val selectedRhythm = scenarioSelections(settings)[0].removeSuffix("*")
++    val selectedRhythm = settings.scenarioRhythm.removeSuffix("*").ifBlank { settings.rhythm }
+     if (selectedRhythm in setOf(
+             EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES, EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER,
+             EcgRhythmKeys.VENTRICULAR_TACHYCARDIA, EcgRhythmKeys.TORSADES, "Двунаправленная ЖТ", EcgRhythmKeys.AIVR
