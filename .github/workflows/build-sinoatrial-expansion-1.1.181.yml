@@ -64,6 +64,18 @@ jobs:
               '            "Ускоренный узловой ритм" -> 70f\n            "СА-блокада III" -> 42f\n            "Синдром слабости синусового узла (бради-форма)" -> 42f\n            "Синусовая пауза / остановка синусового узла", "СА-блокада II", "Блокада выхода из синусового узла (SA exit block)" -> 72f\n            "Миграция водителя ритма с паузами" -> 78f\n            "Предсердный эктопический ритм" -> 80f')
 
           replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val wanderingAtrialPacemaker = s.rhythm == "Миграция водителя ритма"',
+              '    val wanderingAtrialPacemaker = s.rhythm in setOf("Миграция водителя ритма", "Миграция водителя ритма с паузами")')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              '        "Миграция водителя ритма" -> listOf(-0.012f, 0.010f, 0f)[Math.floorMod(beatNo, 3)]',
+              '        "Миграция водителя ритма", "Миграция водителя ритма с паузами" -> listOf(-0.012f, 0.010f, 0f)[Math.floorMod(beatNo, 3)]')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              '            settings.rhythm == "Миграция водителя ритма" -> 0.50f + offset',
+              '            settings.rhythm in setOf("Миграция водителя ритма", "Миграция водителя ритма с паузами") -> 0.50f + offset')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
               '        af || vt || pvc || ventricularEctopicRhythm || flutter || hyperKSevere -> 0f',
               '        af || vt || pvc || ventricularEctopicRhythm || flutter || hyperKSevere ||\n            isSinusNodeDroppedBeat(s.rhythm, beatNo) || isSinoatrialCompleteBlock(s.rhythm) -> 0f')
 
@@ -100,6 +112,14 @@ jobs:
                   assertFalse(isSinusNodeDroppedBeat(rhythm, 1))
                   assertNull(ventricularQrsPhase(settings, 2))
                   assertNotNull(ventricularQrsPhase(settings, 1))
+              }
+
+              @Test fun wanderingPacemakerWithPausesChangesPWaveContour() {
+                  val settings = EcgSettings(heartRate = 78f, rhythm = "Миграция водителя ритма с паузами")
+                  val firstP = ecgWave(0.30f, settings, "II", false, false, 0)
+                  val secondP = ecgWave(0.30f, settings, "II", false, false, 1)
+                  assertTrue("Migrating atrial focus should alter P morphology", kotlin.math.abs(firstP - secondP) > 0.02f)
+                  assertTrue(isSinusNodeDroppedBeat(settings.rhythm, 4))
               }
 
               @Test fun sinoatrialThirdDegreeBlockShowsJunctionalEscapeWithoutSinusP() {
