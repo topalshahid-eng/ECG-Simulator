@@ -101,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir source
-          unzip -q ECG-Simulator-v1.1.163-build-272-handoff-UNVERIFIED.zip -d source
+          unzip -q ECG-Simulator-v1.1.162-build-272-handoff-UNVERIFIED.zip -d source
           ROOT="$(dirname "$(find source -name settings.gradle.kts -print -quit)")"
           test -n "$ROOT"
           echo "PROJECT_ROOT=$GITHUB_WORKSPACE/$ROOT" >> "$GITHUB_ENV"
