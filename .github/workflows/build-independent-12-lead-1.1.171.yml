@@ -53,7 +53,7 @@ jobs:
 
       - name: Install required Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager platform-tools platforms\;android-35 build-tools\;35.0.0
 
       - name: Apply independent 12-lead reveal fix
         run: python3 .github/scripts/fix-independent-12-lead-reveal.py
