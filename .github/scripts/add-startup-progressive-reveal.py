@@ -1,7 +1,19 @@
 from pathlib import Path
 import os
+import shutil
 
 root = Path(os.environ["PROJECT_ROOT"])
+repository_root = Path(__file__).resolve().parents[2]
+for relative_path in (
+    "app/src/main/java/com/example/ecgsimulator/EcgStartupRevealSession.kt",
+    "app/src/test/java/com/example/ecgsimulator/EcgStartupRevealSessionTest.kt",
+):
+    source_file = repository_root / relative_path
+    destination_file = root / relative_path
+    if not source_file.is_file():
+        raise SystemExit(f"Required source file is missing from repository: {relative_path}")
+    destination_file.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source_file, destination_file)
 
 def replace_once(relative_path: str, old: str, new: str) -> None:
     path = root / relative_path
