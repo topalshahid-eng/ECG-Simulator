@@ -37,7 +37,7 @@ jobs:
               'versionCode = 291\n        versionName = "1.1.181"')
 
           replace("app/src/main/java/com/example/ecgsimulator/EcgModels.kt",
-              '    "Синдром слабости синусового узла"\n)',
+              '    "Тахи-бради синдром", "Синдром слабости синусового узла"\n)',
               '    "Синдром слабости синусового узла",\n    "Синусовая пауза / остановка синусового узла",\n    "СА-блокада II",\n    "СА-блокада III",\n    "Блокада выхода из синусового узла (SA exit block)",\n    "Синдром слабости синусового узла (бради-форма)",\n    "Миграция водителя ритма с паузами"\n)')
 
           replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
