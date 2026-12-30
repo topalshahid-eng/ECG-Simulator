@@ -15,6 +15,8 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
     @Volatile private var revealStartBeat: Int? = null
     @Volatile private var readyThrough: Int = Int.MIN_VALUE
     @Volatile private var revealStartNanos: Long = 0L
+    @Volatile private var heldScrollOffset: Double? = null
+    @Volatile private var completedAtScrollOffset: Double? = null
     @Volatile private var complete: Boolean = false
 
     init {
@@ -29,6 +31,24 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
             readyThrough = firstPreparedBeat - 1
             advanceReadyFrontier()
         }
+    }
+
+    fun holdScrollOffset(offset: Double) {
+        if (!offset.isFinite()) return
+        synchronized(this) {
+            if (heldScrollOffset == null && !complete) heldScrollOffset = offset
+        }
+    }
+
+    /**
+     * Keep the waveform time origin fixed during the initial reveal. At hand-off,
+     * subtract the exact accumulated scroll so normal motion resumes without a jump.
+     */
+    fun effectiveScrollOffset(liveOffset: Double): Double {
+        if (!liveOffset.isFinite()) return 0.0
+        val held = heldScrollOffset ?: return liveOffset
+        val completedAt = completedAtScrollOffset
+        return if (complete && completedAt != null) liveOffset - (completedAt - held) else held
     }
 
     @Synchronized
@@ -70,10 +90,13 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
     }
 
     @Synchronized
-    fun markLeadViewportReady(lead: String) {
+    fun markLeadViewportReady(lead: String, liveScrollOffset: Double = heldScrollOffset ?: 0.0) {
         if (lead !in leads || complete) return
         completedLeads.add(lead)
-        if (completedLeads.containsAll(leads)) complete = true
+        if (completedLeads.containsAll(leads)) {
+            completedAtScrollOffset = liveScrollOffset
+            complete = true
+        }
     }
 
     fun isComplete(): Boolean = complete
