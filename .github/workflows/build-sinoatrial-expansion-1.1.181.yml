@@ -1,0 +1,169 @@
+name: Build ECG Simulator 1.1.181 — Sinoatrial node disorders
+on:
+  push:
+    paths:
+      - ".github/workflows/build-sinoatrial-expansion-1.1.181.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download 1.1.180 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52774739462 -R ${{ github.repository }} -n ECG-Simulator-1.1.180-build -D /tmp/base-artifact
+          mkdir -p source-project
+          SOURCE_ZIP="$(find /tmp/base-artifact -type f -name 'ECG-Simulator-1.1.180-source-project.zip' -print -quit)"
+          test -n "$SOURCE_ZIP"
+          unzip -q "$SOURCE_ZIP" -d source-project
+      - name: Apply sinoatrial node models
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source-project")
+          def replace(rel, old, new):
+              path = root / rel
+              text = path.read_text()
+              count = text.count(old)
+              if count != 1:
+                  raise SystemExit(f"{rel}: expected exactly one match, found {count}: {old[:100]!r}")
+              path.write_text(text.replace(old, new, 1))
+
+          replace("app/build.gradle.kts",
+              'versionCode = 290\n        versionName = "1.1.180"',
+              'versionCode = 291\n        versionName = "1.1.181"')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgModels.kt",
+              '    "Синдром слабости синусового узла"\n)',
+              '    "Синдром слабости синусового узла",\n    "Синусовая пауза / остановка синусового узла",\n    "СА-блокада II",\n    "СА-блокада III",\n    "Блокада выхода из синусового узла (SA exit block)",\n    "Синдром слабости синусового узла (бради-форма)",\n    "Миграция водителя ритма с паузами"\n)')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              'internal fun isJunctionalRhythm(rhythm: String): Boolean =',
+              '''internal fun isSinusNodeDroppedBeat(rhythm: String, beatNo: Int): Boolean = when (rhythm) {
+              "Синусовая пауза / остановка синусового узла" -> Math.floorMod(beatNo, 7) == 5
+              "СА-блокада II" -> Math.floorMod(beatNo, 3) == 2
+              "Блокада выхода из синусового узла (SA exit block)" -> Math.floorMod(beatNo, 2) == 1
+              "Синдром слабости синусового узла (бради-форма)" -> Math.floorMod(beatNo, 6) == 5
+              "Миграция водителя ритма с паузами" -> Math.floorMod(beatNo, 5) == 4
+              else -> false
+          }
+
+          internal fun isSinoatrialCompleteBlock(rhythm: String): Boolean = rhythm == "СА-блокада III"
+
+          internal fun isJunctionalRhythm(rhythm: String): Boolean =''')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              '    if (settings.rhythm in setOf(EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES,\n            EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER) ||',
+              '    if (isSinusNodeDroppedBeat(settings.rhythm, beatNo)) return null\n    if (settings.rhythm in setOf(EcgRhythmKeys.ASYSTOLE, EcgRhythmKeys.ASYSTOLE_WITH_P_WAVES,\n            EcgRhythmKeys.VENTRICULAR_FIBRILLATION, EcgRhythmKeys.VENTRICULAR_FLUTTER) ||')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt",
+              '            "Ускоренный узловой ритм" -> 70f\n            "Предсердный эктопический ритм" -> 80f',
+              '            "Ускоренный узловой ритм" -> 70f\n            "СА-блокада III" -> 42f\n            "Синдром слабости синусового узла (бради-форма)" -> 42f\n            "Синусовая пауза / остановка синусового узла", "СА-блокада II", "Блокада выхода из синусового узла (SA exit block)" -> 72f\n            "Миграция водителя ритма с паузами" -> 78f\n            "Предсердный эктопический ритм" -> 80f')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '        af || vt || pvc || ventricularEctopicRhythm || flutter || hyperKSevere -> 0f',
+              '        af || vt || pvc || ventricularEctopicRhythm || flutter || hyperKSevere ||\n            isSinusNodeDroppedBeat(s.rhythm, beatNo) || isSinoatrialCompleteBlock(s.rhythm) -> 0f')
+
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val blockEffect = if (conductionDropsQrs || nonCaptureSuppressesIntrinsic) 0f else 1f',
+              '    val sinusNodeDroppedBeat = isSinusNodeDroppedBeat(s.rhythm, beatNo)\n    val blockEffect = if (conductionDropsQrs || nonCaptureSuppressesIntrinsic || sinusNodeDroppedBeat) 0f else 1f')
+
+          test_path = root / "app/src/test/java/com/example/ecgsimulator/SinoatrialNodePatternsTest.kt"
+          test_path.write_text("""package com.example.ecgsimulator
+
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertFalse
+          import org.junit.Assert.assertNull
+          import org.junit.Assert.assertNotNull
+          import org.junit.Assert.assertTrue
+          import org.junit.Test
+
+          class SinoatrialNodePatternsTest {
+              @Test fun sinusPauseDropsBothAtrialAndVentricularActivationForOneCycle() {
+                  val rhythm = "Синусовая пауза / остановка синусового узла"
+                  val settings = EcgSettings(heartRate = 72f, rhythm = rhythm)
+                  assertFalse(isSinusNodeDroppedBeat(rhythm, 4))
+                  assertTrue(isSinusNodeDroppedBeat(rhythm, 5))
+                  assertNotNull(ventricularQrsPhase(settings, 4))
+                  assertNull(ventricularQrsPhase(settings, 5))
+                  assertTrue("Normal sinus beat has a P wave", kotlin.math.abs(ecgWave(0.30f, settings, "II", false, false, 4)) > 0.02f)
+                  assertTrue("Pause beat must not have a P wave", kotlin.math.abs(ecgWave(0.30f, settings, "II", false, false, 5)) < 0.01f)
+              }
+
+              @Test fun sinoatrialSecondDegreeBlockHasIntermittentNonconductedSinusImpulses() {
+                  val rhythm = "СА-блокада II"
+                  val settings = EcgSettings(heartRate = 72f, rhythm = rhythm)
+                  assertTrue(isSinusNodeDroppedBeat(rhythm, 2))
+                  assertFalse(isSinusNodeDroppedBeat(rhythm, 1))
+                  assertNull(ventricularQrsPhase(settings, 2))
+                  assertNotNull(ventricularQrsPhase(settings, 1))
+              }
+
+              @Test fun sinoatrialThirdDegreeBlockShowsJunctionalEscapeWithoutSinusP() {
+                  val settings = applyScenarioSelection(EcgSettings(), 0, "СА-блокада III")
+                  assertEquals("СА-блокада III", settings.rhythm)
+                  assertEquals(42f, settings.heartRate, 0f)
+                  assertTrue(isSinoatrialCompleteBlock(settings.rhythm))
+                  assertNotNull(ventricularQrsPhase(settings, 0))
+                  assertTrue("Complete SA block has no sinus P wave", kotlin.math.abs(ecgWave(0.30f, settings, "II", false, false, 0)) < 0.01f)
+              }
+
+              @Test fun onlyImplementedSinoatrialScenariosAreEnabled() {
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "Синусовая пауза / остановка синусового узла"))
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "СА-блокада II"))
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "СА-блокада III"))
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "Блокада выхода из синусового узла (SA exit block)"))
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "Синдром слабости синусового узла (бради-форма)"))
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "Миграция водителя ритма с паузами"))
+                  // SA block I is not reliably identifiable on a surface ECG and stays unavailable.
+                  assertFalse(scenarioOptionHasWaveformSupport(0, "СА-блокада I"))
+                  // Tachy-brady alternation and parasystole need independent focus clocks; keep them gray until modeled.
+                  assertFalse(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))
+                  assertFalse(scenarioOptionHasWaveformSupport(0, "Парасистолия предсердная"))
+                  assertFalse(scenarioOptionHasWaveformSupport(0, "Парасистолия желудочковая"))
+              }
+          }
+          """)
+
+          (root / "RELEASE_NOTES_1.1.181.md").write_text("""# ECG Simulator 1.1.181 — Sinoatrial node disorders
+
+          - Added explicit pause schedules for sinus arrest, second-degree sinoatrial block, SA exit block, brady-form sick sinus syndrome, and wandering atrial pacemaker with pauses.
+          - Added complete sinoatrial block with a slow junctional escape rhythm and absent sinus P waves.
+          - Dropped sinus impulses suppress both the P wave and the associated QRS/T complex in the same beat across all leads.
+          - SA block I remains unavailable because it is not reliably identifiable on a surface ECG; tachy-brady alternation and parasystole remain unavailable until independent atrial/ventricular focus clocks are implemented.
+          - These are educational schematic patterns, not diagnostic criteria.
+          """)
+          PY
+          git diff --check -- source-project
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build APK
+        id: tests
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Package source
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.181-source-project.zip . -x "*/build/*" ".gradle/*"
+      - name: Upload APK, source and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.181-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.181-source-project.zip
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
