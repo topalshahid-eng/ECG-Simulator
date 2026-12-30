@@ -83,3 +83,5 @@ jobs:
             ECG-Simulator-1.1.171-source-project.zip
           if-no-files-found: error
           retention-days: 30
+
+# Retrigger after correcting the Python patch-script syntax.
