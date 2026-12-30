@@ -64,6 +64,58 @@ if test_source.count(anchor) != 1 or "eachLeadCanReleaseItsOwnTraceWithoutWaitin
     raise SystemExit("Could not safely insert independent-lead regression test")
 tests.write_text(test_source.replace(anchor, anchor + test, 1))
 
+# Make the existing cold-cache test deterministic: hold the worker until the
+# caller-thread baseline assertion has completed, avoiding a scheduler race.
+cache_test = root / "app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheTest.kt"
+cache_test_source = cache_test.read_text()
+old_cache_test = """        val built = CountDownLatch(1)
+        val settings = EcgSettings().normalized()
+        val cache = EcgWaveformCache(
+            settings = settings,
+            lead = "II",
+            ventricularTachycardia = false,
+            atrialFibrillation = false,
+            onProfileBuilt = { if (it == 9) built.countDown() },
+            profileBuilderForTest = { FloatArray(EcgWaveformCache.DEFAULT_SAMPLE_COUNT) { 7f } }
+        )
+        val sampler = cache.newFrameSampler()
+        val phase = 0.417f
+
+        val coldValue = sampler.sample(phase, 9)
+        assertEquals("A cold cache must not synthesize a waveform on the caller thread", 0f, coldValue, 0.00001f)
+        assertTrue("Background profile did not finish", built.await(5, TimeUnit.SECONDS))
+"""
+new_cache_test = """        val built = CountDownLatch(1)
+        val workerStarted = CountDownLatch(1)
+        val releaseWorker = CountDownLatch(1)
+        val settings = EcgSettings().normalized()
+        val cache = EcgWaveformCache(
+            settings = settings,
+            lead = "II",
+            ventricularTachycardia = false,
+            atrialFibrillation = false,
+            onProfileBuilt = { if (it == 9) built.countDown() },
+            profileBuilderForTest = {
+                workerStarted.countDown()
+                releaseWorker.await(5, TimeUnit.SECONDS)
+                FloatArray(EcgWaveformCache.DEFAULT_SAMPLE_COUNT) { 7f }
+            }
+        )
+        val sampler = cache.newFrameSampler()
+        val phase = 0.417f
+
+        val coldValue = sampler.sample(phase, 9)
+        assertTrue("Background profile worker did not start", workerStarted.await(5, TimeUnit.SECONDS))
+        assertEquals("A cold cache must not synthesize a waveform on the caller thread", 0f, coldValue, 0.00001f)
+        releaseWorker.countDown()
+        assertTrue("Background profile did not finish", built.await(5, TimeUnit.SECONDS))
+"""
+if (cache_test_source.split(old_cache_test).length !== 2) {
+  text("Точный тестовый фрагмент не совпал; репозиторий не изменён.");
+  exit();
+}
+cache_test.write_text(cache_test_source.replace(old_cache_test,new_cache_test,1))
+
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text()
 m_code = re.search(r'(?m)^\s*versionCode\s*=\s*(\d+)\s*$', g)
