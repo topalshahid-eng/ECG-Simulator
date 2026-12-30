@@ -1,0 +1,169 @@
+name: Build ECG Simulator 1.1.183 — Tachy-brady syndrome
+on:
+  push:
+    paths:
+      - ".github/workflows/build-tachy-brady-expansion-1.1.183.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download 1.1.182 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52780017928 -R ${{ github.repository }} -n ECG-Simulator-1.1.182-build -D /tmp/base-artifact
+          mkdir -p source-project
+          SOURCE_ZIP="$(find /tmp/base-artifact -type f -name 'ECG-Simulator-1.1.182-source-project.zip' -print -quit)"
+          test -n "$SOURCE_ZIP"
+          unzip -q "$SOURCE_ZIP" -d source-project
+      - name: Apply tachy-brady syndrome model
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source-project")
+          def replace(rel, old, new):
+              path = root / rel
+              src = path.read_text()
+              count = src.count(old)
+              if count != 1:
+                  raise SystemExit(f"{rel}: expected exactly one match, found {count}: {old[:100]!r}")
+              path.write_text(src.replace(old, new, 1))
+
+          replace("app/build.gradle.kts",
+              'versionCode = 292\n        versionName = "1.1.183"',
+              'versionCode = 293\n        versionName = "1.1.183"')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              'internal fun isSinoatrialCompleteBlock(rhythm: String): Boolean = rhythm == "СА-блокада III"',
+              '''internal fun isSinoatrialCompleteBlock(rhythm: String): Boolean = rhythm == "СА-блокада III"
+
+          // Four slow sinus cycles, three rapid supraventricular cycles with two
+          // conducted narrow QRS activations per base cycle, then two sinus pauses.
+          // Deterministic beat scheduling keeps all leads phase-locked.
+          internal fun isTachyBradyTachyCycle(rhythm: String, beatNo: Int): Boolean =
+              rhythm == "Тахи-бради синдром" && Math.floorMod(beatNo, 9) in 4..6
+
+          internal fun isTachyBradyPauseCycle(rhythm: String, beatNo: Int): Boolean =
+              rhythm == "Тахи-бради синдром" && Math.floorMod(beatNo, 9) in 7..8''')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              '    if (isSinusNodeDroppedBeat(settings.rhythm, beatNo)) return null',
+              '    if (isSinusNodeDroppedBeat(settings.rhythm, beatNo) || isTachyBradyPauseCycle(settings.rhythm, beatNo)) return null')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",
+              '    return when {\n        dualPaced -> pacingQrsCenter(mode, true, settings.pacingAvDelay, rr)',
+              '    return when {\n        isTachyBradyTachyCycle(settings.rhythm, beatNo) -> 0.25f\n        dualPaced -> pacingQrsCenter(mode, true, settings.pacingAvDelay, rr)')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt",
+              '            "СА-блокада III" -> 42f',
+              '            "СА-блокада III" -> 42f\n            "Тахи-бради синдром" -> 50f')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgModels.kt",
+              '    "Брадикардия",\n    "Тахикардия",',
+              '    "Брадикардия",\n    "Тахикардия",\n    "Тахи-бради синдром",')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val pCenter = when {\n        completeBlock -> 0.18f',
+              '    val pCenter = when {\n        isTachyBradyTachyCycle(s.rhythm, beatNo) -> (0.25f - effectivePr / rrMs).coerceIn(0.025f, 0.20f)\n        completeBlock -> 0.18f')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '            isSinusNodeDroppedBeat(s.rhythm, beatNo) || isSinoatrialCompleteBlock(s.rhythm) -> 0f',
+              '            isSinusNodeDroppedBeat(s.rhythm, beatNo) || isSinoatrialCompleteBlock(s.rhythm) ||\n            isTachyBradyPauseCycle(s.rhythm, beatNo) -> 0f')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val atrial = pWave * pLeadScale(lead) * atrialScale * electrolytePAmplitude * (if (atrialPacingWavePresent) 1f else 0f)',
+              '''    val tachyBradySecondP = if (isTachyBradyTachyCycle(s.rhythm, beatNo))
+              gaussian((pCenter + 0.50f).coerceAtMost(0.96f), pWaveSigmaPhase(85f, rrMs), 0.16f) else 0f
+          val atrial = (pWave + tachyBradySecondP) * pLeadScale(lead) * atrialScale * electrolytePAmplitude * (if (atrialPacingWavePresent) 1f else 0f)''')
+          replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
+              '    val qrs = (q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave) * blockEffect',
+              '''    val primaryQrs = q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave
+          // Second conducted narrow complex half a base cycle after the first.
+          val tachyBradySecondQrs = if (isTachyBradyTachyCycle(s.rhythm, beatNo)) {
+              val secondCenter = 0.75f
+              gaussian(secondCenter - 25f / rrMs, qWidth, qAmplitude) +
+                  gaussian(secondCenter, qrsWidth, rAmplitude) +
+                  gaussian(secondCenter + 35f / rrMs, qrsWidth, sAmp)
+          } else 0f
+          val qrs = (primaryQrs + tachyBradySecondQrs) * blockEffect''')
+          test = root / "app/src/test/java/com/example/ecgsimulator/TachyBradySyndromeTest.kt"
+          test.write_text("""package com.example.ecgsimulator
+
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertFalse
+          import org.junit.Assert.assertNotNull
+          import org.junit.Assert.assertNull
+          import org.junit.Assert.assertTrue
+          import org.junit.Test
+
+          class TachyBradySyndromeTest {
+              @Test fun scenarioIsEnabledAndUsesBradycardicBaseRate() {
+                  val settings = applyScenarioSelection(EcgSettings(), 0, "Тахи-бради синдром")
+                  assertEquals("Тахи-бради синдром", settings.rhythm)
+                  assertEquals(50f, settings.heartRate, 0f)
+                  assertTrue(scenarioOptionHasWaveformSupport(0, "Тахи-бради синдром"))
+              }
+
+              @Test fun deterministicSequenceAlternatesSlowFastAndPausePhases() {
+                  val rhythm = "Тахи-бради синдром"
+                  assertFalse(isTachyBradyTachyCycle(rhythm, 0))
+                  assertTrue(isTachyBradyTachyCycle(rhythm, 4))
+                  assertTrue(isTachyBradyTachyCycle(rhythm, 6))
+                  assertFalse(isTachyBradyTachyCycle(rhythm, 7))
+                  assertTrue(isTachyBradyPauseCycle(rhythm, 7))
+                  assertTrue(isTachyBradyPauseCycle(rhythm, 8))
+                  assertFalse(isTachyBradyPauseCycle(rhythm, 9))
+              }
+
+              @Test fun fastPhaseHasTwoQrsActivationsAndPausePhaseHasNone() {
+                  val settings = applyScenarioSelection(EcgSettings(), 0, "Тахи-бради синдром")
+                  assertEquals(0.25f, ventricularQrsPhase(settings, 4)!!, 0f)
+                  assertEquals(0.25f, ventricularQrsPhase(settings, 6)!!, 0f)
+                  assertNull(ventricularQrsPhase(settings, 7))
+                  assertNull(ventricularQrsPhase(settings, 8))
+                  assertNotNull(ventricularQrsPhase(settings, 0))
+              }
+
+              @Test fun allLeadWaveformsRemainFiniteAcrossEveryPhase() {
+                  val settings = applyScenarioSelection(EcgSettings(), 0, "Тахи-бради синдром")
+                  for (lead in allLeads) for (beat in 0..8) {
+                      assertTrue("Non-finite sample for $lead beat $beat",
+                          ecgWave(0.5f, settings, lead, false, false, beat).isFinite())
+                  }
+              }
+          }
+          """)
+          (root / "RELEASE_NOTES_1.1.183.md").write_text("""# ECG Simulator 1.1.183 — Tachy-brady syndrome
+
+          - Enabled tachy-brady syndrome with four slow sinus cycles, three rapid supraventricular phases containing two narrow conducted QRS activations per base cycle, then two sinus pauses.
+          - Added matching second P-wave activations during rapid phases; both P and QRS activity stop during pauses.
+          - Base sinus rate is 50 bpm; rapid-phase conducted complexes are approximately 100 bpm.
+          - Timing is deterministic and shared across leads. Existing synthesis clock, calibration and other rhythm models are retained.
+          - Educational schematic only; not a diagnostic rhythm strip.
+          """)
+          PY
+          git diff --check -- source-project
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build APK
+        id: tests
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Package source
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.183-source-project.zip . -x "*/build/*" ".gradle/*"
+      - name: Upload APK, source and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.183-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.183-source-project.zip
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
