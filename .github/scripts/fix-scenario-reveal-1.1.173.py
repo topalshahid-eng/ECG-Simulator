@@ -59,3 +59,5 @@ gradle.write_text(p)
     "- ECG synthesis, morphology, calibration, speed, and synchronization are unchanged.\\n"
 )
 print(f"Patched project: {project}")
+
+# Trigger the 1.1.173 CI build after workflow registration.
