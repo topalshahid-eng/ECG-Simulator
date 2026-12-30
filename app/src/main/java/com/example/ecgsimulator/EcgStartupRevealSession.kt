@@ -1,0 +1,83 @@
+package com.example.ecgsimulator
+
+/**
+ * Coordinates the cold-start sweep across every visible lead.
+ * A beat becomes drawable only after its exact waveform profile is ready
+ * for every lead in this display group. The reveal front then moves at the
+ * same physical speed as the ECG paper sweep.
+ */
+internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
+    private val leads = expectedLeads.toSet()
+    private val readyByBeat = HashMap<Int, MutableSet<String>>()
+    private val completedLeads = HashSet<String>()
+
+    @Volatile private var firstBeat: Int? = null
+    @Volatile private var revealStartBeat: Int? = null
+    @Volatile private var readyThrough: Int = Int.MIN_VALUE
+    @Volatile private var revealStartNanos: Long = 0L
+    @Volatile private var complete: Boolean = false
+
+    init {
+        require(leads.isNotEmpty())
+    }
+
+    @Synchronized
+    fun begin(firstPreparedBeat: Int, firstVisibleBeat: Int = firstPreparedBeat) {
+        if (firstBeat == null) {
+            firstBeat = firstPreparedBeat
+            revealStartBeat = firstVisibleBeat
+            readyThrough = firstPreparedBeat - 1
+            advanceReadyFrontier()
+        }
+    }
+
+    @Synchronized
+    fun profileReady(lead: String, beatNo: Int, nowNanos: Long = System.nanoTime()) {
+        if (lead !in leads || complete) return
+        readyByBeat.getOrPut(beatNo) { HashSet() }.add(lead)
+        if (revealStartNanos == 0L && revealStartBeat != null &&
+            readyByBeat[revealStartBeat!!]?.containsAll(leads) == true) {
+            revealStartNanos = nowNanos.coerceAtLeast(1L)
+        }
+        advanceReadyFrontier()
+    }
+
+    private fun advanceReadyFrontier() {
+        val start = firstBeat ?: return
+        var next = readyThrough + 1
+        while (readyByBeat[next]?.containsAll(leads) == true) {
+            readyThrough = next
+            next++
+        }
+        val visibleStart = revealStartBeat ?: start
+        if (revealStartNanos == 0L && readyByBeat[visibleStart]?.containsAll(leads) == true) {
+            revealStartNanos = System.nanoTime().coerceAtLeast(1L)
+        }
+    }
+
+    fun isBeatReady(beatNo: Int): Boolean {
+        if (complete) return true
+        val start = firstBeat ?: return false
+        return beatNo >= start && beatNo <= readyThrough
+    }
+
+    fun revealFrontPx(widthPx: Float, sweepSpeedPxPerSecond: Float, nowNanos: Long = System.nanoTime()): Float {
+        if (complete) return widthPx
+        val started = revealStartNanos
+        if (started == 0L || !sweepSpeedPxPerSecond.isFinite() || sweepSpeedPxPerSecond <= 0f) return 0f
+        val elapsedSeconds = ((nowNanos - started).coerceAtLeast(0L)).toDouble() / 1_000_000_000.0
+        return (elapsedSeconds * sweepSpeedPxPerSecond.toDouble()).toFloat().coerceIn(0f, widthPx)
+    }
+
+    @Synchronized
+    fun markLeadViewportReady(lead: String) {
+        if (lead !in leads || complete) return
+        completedLeads.add(lead)
+        if (completedLeads.containsAll(leads)) complete = true
+    }
+
+    fun isComplete(): Boolean = complete
+
+    @Synchronized
+    internal fun readyThroughForTest(): Int = readyThrough
+}
