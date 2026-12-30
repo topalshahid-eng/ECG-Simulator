@@ -1,0 +1,55 @@
+name: Build ECG Simulator 1.1.192 — exact morphology during cache misses
+on:
+  push:
+    paths:
+      - ".github/workflows/build-frame-sampler-1.1.192.yml"
+      - ".github/scripts/fix-frame-sampler-1.1.192.patch.gz.b64"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 1.1.191 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52811181410 -R ${{ github.repository }} -n ECG-Simulator-1.1.191-build -D /tmp/base
+          mkdir -p source-project
+          unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.191-source-project.zip' -print -quit)" -d source-project
+      - name: Apply exact morphology cache-miss fix
+        run: |
+          base64 -d .github/scripts/fix-frame-sampler-1.1.192.patch.gz.b64 | gunzip > /tmp/fix192.patch
+          patch --batch -p1 -d source-project < /tmp/fix192.patch
+          sed -i 's/versionCode = 301/versionCode = 302/; s/versionName = "1.1.191"/versionName = "1.1.192"/' source-project/app/build.gradle.kts
+          grep -E 'versionCode = 302|versionName = "1.1.192"' source-project/app/build.gradle.kts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run unit tests and build APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Verify APK metadata and checksum
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging source-project/app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.example.ecgsimulator' versionCode='302' versionName='1.1.192'"
+          sha256sum source-project/app/build/outputs/apk/debug/app-debug.apk > ECG-Simulator-1.1.192.apk.sha256
+      - name: Package source project
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.192-source-project.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.192-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.192-source-project.zip
+            ECG-Simulator-1.1.192.apk.sha256
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
