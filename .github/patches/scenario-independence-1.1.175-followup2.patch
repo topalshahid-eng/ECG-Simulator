@@ -1,0 +1,37 @@
+--- a/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
+@@ -229,7 +229,11 @@
+ 
+ internal fun EcgSettings.selectedScenarioOptionId(
+     group: EcgScenarioGroupId
+-): EcgScenarioOptionId? = EcgScenarioOptionId.fromLegacy(group, scenarioSelections(this).getOrNull(group.legacyIndex))
++): EcgScenarioOptionId? {
++    val stored = legacyScenarioValue(group)
++    if (stored.isNotBlank()) return EcgScenarioOptionId.fromLegacy(group, stored)
++    return EcgScenarioOptionId.fromLegacy(group, scenarioSelections(this).getOrNull(group.legacyIndex))
++}
+ 
+ // Named typed view for consumers that need the complete selection snapshot.
+ // Missing or unknown legacy labels are omitted instead of being guessed.
+--- a/app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt
++++ b/app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt
+@@ -63,7 +63,7 @@
+         "AOO" -> "Асинхронная предсердная (AOO)"
+         "VOO" -> "Асинхронная желудочковая (VOO)"
+         else -> option.legacyLabel
+-    } else option.legacyLabel
++    } else option.legacyLabel + if (option.isDominant) "*" else ""
+     if (value !in scenarioGroups[group].options || !scenarioOptionHasWaveformSupport(group, value)) return settings
+ 
+     val defaults = listOf(
+--- a/app/src/test/java/com/example/ecgsimulator/ScenarioConflictMatrixTest.kt
++++ b/app/src/test/java/com/example/ecgsimulator/ScenarioConflictMatrixTest.kt
+@@ -220,7 +220,7 @@
+         state = applyScenarioSelection(state, 4, "Гиперкалиемия — умеренная")
+         state = applyScenarioSelection(state, 5, "DDD")
+         val description = state.scenarioDescription("Русский")
+-        listOf("Тахикардия", "AV-блокада I", "Отклонение ЭОС влево", "ИМпST передний", "Гиперкалиемия — умеренная", "DDD").forEach {
++        listOf("Тахикардия", "AV-блокада I", "Отклонение ЭОС влево", "ИМпST передний", "Гиперкалиемия — умеренная", "Двухкамерная стимуляция").forEach {
+             assertTrue("Missing $it in $description", description.contains(it))
+         }
+     }
