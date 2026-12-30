@@ -55,11 +55,18 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
     fun profileReady(lead: String, beatNo: Int, nowNanos: Long = System.nanoTime()) {
         if (lead !in leads || complete) return
         readyByBeat.getOrPut(beatNo) { HashSet() }.add(lead)
-        if (revealStartNanos == 0L && revealStartBeat != null &&
-            readyByBeat[revealStartBeat!!]?.containsAll(leads) == true) {
+        if (revealStartNanos == 0L && initialViewportReady()) {
             revealStartNanos = nowNanos.coerceAtLeast(1L)
         }
         advanceReadyFrontier()
+    }
+
+    // Wait until the initial viewport and a safety margin are fully prepared.
+    private fun initialViewportReady(): Boolean {
+        val visibleStart = revealStartBeat ?: return false
+        return (visibleStart until visibleStart + 8).all { beat ->
+            readyByBeat[beat]?.containsAll(leads) == true
+        }
     }
 
     private fun advanceReadyFrontier() {
@@ -69,8 +76,7 @@ internal class EcgStartupRevealSession(expectedLeads: Set<String>) {
             readyThrough = next
             next++
         }
-        val visibleStart = revealStartBeat ?: start
-        if (revealStartNanos == 0L && readyByBeat[visibleStart]?.containsAll(leads) == true) {
+        if (revealStartNanos == 0L && initialViewportReady()) {
             revealStartNanos = System.nanoTime().coerceAtLeast(1L)
         }
     }
