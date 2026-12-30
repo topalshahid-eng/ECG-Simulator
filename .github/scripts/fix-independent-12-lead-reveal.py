@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Build trigger after correcting SDK package installation.
 from pathlib import Path
 import re
 import os  # used to locate the extracted project tree
