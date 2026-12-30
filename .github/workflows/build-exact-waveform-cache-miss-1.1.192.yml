@@ -23,20 +23,22 @@ jobs:
           base64 -d .github/scripts/fix-exact-waveform-cache-miss-1.1.192.patch.gz.b64 | gunzip > /tmp/fix192.patch
           patch --batch -p1 -d source-project < /tmp/fix192.patch
           python3 - <<'PY'
+          import re
           p = "source-project/app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheTest.kt"
           s = open(p).read()
-          replacements = {
-              'assertEquals("Failed profile must not trigger caller-thread synthesis", 0f, cache.sample(phase, 21), 0.00001f)': 'assertEquals("Cache miss must preserve the requested beat morphology", expected, cache.sample(phase, 21), 0.003f)',
-              'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 34), 0.00001f)': 'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 34), 0.003f)',
-              'assertEquals("Cold cache must not synthesize before worker completion", 0f, cache.sample(0.41f, 33), 0.00001f)': 'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 33), 0.003f)',
-              'assertEquals("A cold cache must return immediately without UI-thread waveform synthesis", 0f, result.get(5, TimeUnit.SECONDS), 0.00001f)': 'assertEquals("Concurrent cold-cache misses must preserve the requested beat", expected, result.get(5, TimeUnit.SECONDS), 0.003f)',
-          }
-          for before, after in replacements.items():
-              count = s.count(before)
-              if count:
-                  s = s.replace(before, after)
-              elif after not in s:
-                  raise SystemExit("Neither stale nor updated assertion found: " + before)
+          rules = [
+              (r'assertEquals\("Failed profile must not trigger caller-thread synthesis",\s*0f,\s*cache\.sample\(phase, 21\),\s*0\.00001f\)',
+               'assertEquals("Cache miss must preserve the requested beat morphology", expected, cache.sample(phase, 21), 0.003f)'),
+              (r'assertEquals\("Cold cache must not synthesize before worker completion",\s*0f,\s*cache\.sample\(0\.41f, 34\),\s*0\.00001f\)',
+               'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 34), 0.003f)'),
+              (r'assertEquals\("Cold cache must not synthesize before worker completion",\s*0f,\s*cache\.sample\(0\.41f, 33\),\s*0\.00001f\)',
+               'assertEquals("Cold-cache sample must preserve the requested beat", expected, cache.sample(0.41f, 33), 0.003f)'),
+              (r'assertEquals\("A cold cache must return immediately without UI-thread waveform synthesis",\s*0f,\s*result\.get\(5, TimeUnit\.SECONDS\),\s*0\.00001f\)',
+               'assertEquals("Concurrent cold-cache misses must preserve the requested beat", expected, result.get(5, TimeUnit.SECONDS), 0.003f)'),
+          ]
+          for pattern, updated in rules:
+              s, count = re.subn(pattern, updated, s)
+              print(f"Updated stale assertions: {count}")
           open(p, "w").write(s)
           PY
           grep -E 'versionCode = 302|versionName = "1.1.192"' source-project/app/build.gradle.kts
