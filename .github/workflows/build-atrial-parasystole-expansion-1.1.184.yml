@@ -1,0 +1,185 @@
+name: Build ECG Simulator 1.1.184 — Atrial parasystole
+on:
+  push:
+    paths:
+      - ".github/workflows/build-atrial-parasystole-expansion-1.1.184.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 1.1.183 source
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh run download 52783028295 -R \${{ github.repository }} -n ECG-Simulator-1.1.183-build -D /tmp/base
+          mkdir -p source-project
+          unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.183-source-project.zip' -print -quit)" -d source-project
+      - name: Apply atrial parasystole
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path("source-project")
+          def rep(file,old,new):
+              p=root/file; s=p.read_text()
+              if s.count(old)!=1: raise SystemExit(f"{file}: expected one match for {old[:80]!r}, got {s.count(old)}")
+              p.write_text(s.replace(old,new,1))
+          rep("app/build.gradle.kts",'versionCode = 293\n        versionName = "1.1.183"','versionCode = 294\n        versionName = "1.1.184"')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt",'''internal fun isAtrialEctopicBeat(rhythm: String, beatNo: Int): Boolean = when (rhythm) {
+              EcgRhythmKeys.ATRIAL_PREMATURE_BEAT -> Math.floorMod(beatNo, 5) == 3
+              "Предсердная бигеминия" -> Math.floorMod(beatNo, 2) == 1
+              "Предсердная тригеминия" -> Math.floorMod(beatNo, 3) == 2
+              else -> false
+          }''','''internal fun isAtrialEctopicBeat(rhythm: String, beatNo: Int): Boolean = when (rhythm) {
+              EcgRhythmKeys.ATRIAL_PREMATURE_BEAT -> Math.floorMod(beatNo, 5) == 3
+              "Предсердная бигеминия" -> Math.floorMod(beatNo, 2) == 1
+              "Предсердная тригеминия" -> Math.floorMod(beatNo, 3) == 2
+              else -> false
+          }
+
+          // Independent atrial focus (~44/min): impulses drift through sinus RR phase.
+          internal fun atrialParasystoleEventPhase(beatNo: Int, rrMs: Float): Float? {
+              val rr = rrMs.takeIf { it.isFinite() && it > 0f } ?: return null
+              val period = 1_350f
+              val origin = rr * 0.18f
+              val start = beatNo * rr
+              val n = kotlin.math.ceil((start - origin) / period).toInt()
+              val phase = (origin + n * period - start) / rr
+              return phase.takeIf { it >= 0f && it < 1f }
+          }
+
+          internal fun atrialParasystoleConductedQrsPhase(
+              beatNo: Int, rrMs: Float, prMs: Float, sinusQrsPhase: Float
+          ): Float? {
+              val p = atrialParasystoleEventPhase(beatNo, rrMs) ?: return null
+              val qrs = p + prMs.coerceIn(80f, 300f) / rrMs
+              if (qrs !in 0.04f..0.94f || kotlin.math.abs(qrs - sinusQrsPhase) < 0.105f) return null
+              return qrs
+          }''')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgModels.kt",'    "Тахи-бради синдром",','    "Тахи-бради синдром",\n    "Парасистолия предсердная",')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgScenarioSelection.kt",'            "Тахи-бради синдром" -> 50f','            "Тахи-бради синдром" -> 50f\n            "Парасистолия предсердная" -> 72f')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'    val independentPacing = hasIndependentPacingSelection(settings)\n}', '''    val independentPacing = hasIndependentPacingSelection(settings)
+              // Cache independent-focus timing once per beat and share across leads.
+              val atrialParasystoleRrMs = 60_000f / waveformCycleRate(settings).coerceAtLeast(1f)
+              val atrialParasystolePhase = if (settings.rhythm == "Парасистолия предсердная")
+                  atrialParasystoleEventPhase(beatNo, atrialParasystoleRrMs) else null
+              val atrialParasystoleQrsPhase = if (atrialParasystolePhase != null)
+                  atrialParasystoleConductedQrsPhase(beatNo, atrialParasystoleRrMs,
+                      effectivePrMs(settings, beatNo), ventricularQrsPhase(settings, beatNo) ?: 0.50f)
+                  else null
+          }''')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'    val independentPacing get() = cycle.independentPacing\n}','    val independentPacing get() = cycle.independentPacing\n    val atrialParasystolePhase get() = cycle.atrialParasystolePhase\n    val atrialParasystoleQrsPhase get() = cycle.atrialParasystoleQrsPhase\n}')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'val atrial = (pWave + tachyBradySecondP) * pLeadScale(lead) * atrialScale * electrolytePAmplitude * (if (atrialPacingWavePresent) 1f else 0f)','''val atrialParasystolePhase = context.atrialParasystolePhase
+          val atrialParasystoleP = atrialParasystolePhase?.let { phase ->
+              gaussian(phase, pWaveSigmaPhase(78f, rrMs), 0.18f) +
+                  gaussian(phase + 0.016f, 0.010f, -0.026f)
+          } ?: 0f
+          val parasystolicPolarity = if (isInferior) -1f else 1f
+          val atrial = (pWave + tachyBradySecondP) * pLeadScale(lead) * atrialScale * electrolytePAmplitude * (if (atrialPacingWavePresent) 1f else 0f) +
+              atrialParasystoleP * pLeadScale(lead) * parasystolicPolarity''')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'val qrs = (primaryQrs + tachyBradySecondQrs) * blockEffect','''val qrs = (primaryQrs + tachyBradySecondQrs) * blockEffect
+          val atrialParasystoleQrsPhase = context.atrialParasystoleQrsPhase
+          val atrialParasystoleQrs = atrialParasystoleQrsPhase?.let { center ->
+              val rAmp = when {
+                  lead == "aVR" -> -0.62f
+                  lead == "V1" || lead == "V2" -> 0.42f
+                  lead == "V5" || lead == "V6" || lead == "I" || lead == "aVL" -> 0.92f
+                  else -> 0.72f
+              }
+              gaussian(center - 0.018f, qrsWidth * 0.72f, -0.08f) +
+                  gaussian(center, qrsWidth * 0.88f, rAmp) +
+                  gaussian(center + 0.028f, qrsWidth * 0.82f, if (lead == "V1" || lead == "V2") -0.48f else -0.16f)
+          } ?: 0f''')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'val repolarization = calciumAdjustedT * tLeadScale(lead) * specialTPolarity * pacedRepolarizationFactor','''val repolarization = calciumAdjustedT * tLeadScale(lead) * specialTPolarity * pacedRepolarizationFactor
+          val atrialParasystoleT = atrialParasystoleQrsPhase?.let { center ->
+              gaussian((center + 0.22f).coerceAtMost(0.985f), (tWidth * 0.78f).coerceIn(0.018f, 0.09f),
+                  if (lead == "V1" || lead == "V2") 0.10f else -0.12f) * tLeadScale(lead)
+          } ?: 0f''')
+          rep("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",'return atrial + (qrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + tricyclicTerminalR + repolarization + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike','return atrial + (qrs + atrialParasystoleQrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + tricyclicTerminalR + repolarization + atrialParasystoleT + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike')
+          for name in ["AtrioventricularDissociationTest.kt","SinoatrialNodePatternsTest.kt"]:
+              p=root/"app/src/test/java/com/example/ecgsimulator"/name; s=p.read_text()
+              old='assertFalse(scenarioOptionHasWaveformSupport(0, "Парасистолия предсердная"))'
+              if s.count(old)!=1: raise SystemExit(f"{name}: stale assertion missing")
+              p.write_text(s.replace(old,'assertTrue(scenarioOptionHasWaveformSupport(0, "Парасистолия предсердная"))',1))
+          (root/"app/src/test/java/com/example/ecgsimulator/AtrialParasystoleTest.kt").write_text("""package com.example.ecgsimulator
+
+          import org.junit.Assert.*
+          import org.junit.Test
+
+          class AtrialParasystoleTest {
+              @Test fun scenarioEnabledWithSinusBaseRate() {
+                  val s=applyScenarioSelection(EcgSettings(),0,"Парасистолия предсердная")
+                  assertEquals("Парасистолия предсердная",s.rhythm)
+                  assertEquals(72f,s.heartRate,0f)
+                  assertTrue(scenarioOptionHasWaveformSupport(0,"Парасистолия предсердная"))
+              }
+              @Test fun independentFocusDriftsAcrossSinusCycles() {
+                  val rr=60000f/72f
+                  val phases=(0..12).mapNotNull { atrialParasystoleEventPhase(it,rr) }
+                  assertTrue(phases.size>=5)
+                  assertTrue(phases.zipWithNext().any { (a,b)->kotlin.math.abs(a-b)>0.10f })
+                  assertTrue(phases.all { it in 0f..1f })
+              }
+              @Test fun parasystolicImpulsesCanConductOrCollideWithRefractoryWindow() {
+                  val rr=60000f/72f
+                  val beats=(0..20).filter { atrialParasystoleEventPhase(it,rr)!=null }
+                  val qrs=beats.map { atrialParasystoleConductedQrsPhase(it,rr,150f,0.50f) }
+                  assertTrue(qrs.any { it!=null })
+                  assertTrue(qrs.any { it==null })
+              }
+              @Test fun extraPAndConductedQrsArePresentAndAllLeadsStayFinite() {
+                  val s=applyScenarioSelection(EcgSettings(),0,"Парасистолия предсердная")
+                  val rr=60000f/s.heartRate
+                  val beat=(0..12).first { atrialParasystoleEventPhase(it,rr)!=null }
+                  val p=atrialParasystoleEventPhase(beat,rr)!!
+                  val ectopic=ecgWave(p,s,"II",false,false,beat)
+                  val baseline=ecgWave(0.30f,s.copy(rhythm="Синусовый ритм"),"II",false,false,beat)
+                  assertTrue(kotlin.math.abs(ectopic-baseline)>0.04f)
+                  val q=atrialParasystoleConductedQrsPhase(beat,rr,s.pr,0.50f)
+                  assertNotNull(q)
+                  assertTrue(kotlin.math.abs(ecgWave(q!!,s,"II",false,false,beat)-
+                      ecgWave(q,s.copy(rhythm="Синусовый ритм"),"II",false,false,beat))>0.08f)
+                  for (lead in allLeads) for (cycle in 0..12) for (phase in listOf(0.05f,0.30f,0.55f,0.85f))
+                      assertTrue(ecgWave(phase,s,lead,false,false,cycle).isFinite())
+              }
+              @Test fun ventricularParasystoleStaysDisabled() {
+                  assertFalse(scenarioOptionHasWaveformSupport(0,"Парасистолия желудочковая"))
+              }
+          }
+          """)
+          (root/"RELEASE_NOTES_1.1.184.md").write_text("""# ECG Simulator 1.1.184 — Atrial parasystole
+          - Independent atrial focus (~44/min) drifts through sinus RR phase, producing variable coupling.
+          - Added ectopic P morphology and inferior-lead polarity inversion.
+          - Added conducted narrow QRS when PR-delayed activation avoids sinus QRS refractoriness; collisions are blocked.
+          - Focus timing is computed once per beat and shared across all leads.
+          - Existing sinus timing, calibration and other rhythm models are preserved.
+          - Ventricular parasystole remains disabled until its own independent-focus model is implemented.
+          - Educational schematic, not a diagnostic ECG.
+          """)
+          PY
+          git diff --check -- source-project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Test and build
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Package source
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.184-source-project.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.184-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.184-source-project.zip
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
