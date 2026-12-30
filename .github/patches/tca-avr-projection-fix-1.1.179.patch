@@ -1,16 +1,20 @@
 --- a/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
 +++ b/app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt
-@@ -476,0 +477,4 @@
-+    // This is a lead-specific terminal aVR vector, not part of the global
-+    // frontal-axis projection. Keep it outside ventricularScale so a normal
-+    // +60-degree axis cannot invert the characteristic positive terminal R.
-+    // It still follows dropped-QRS logic, just like the rest of depolarization.
-@@ -478 +482 @@
+@@ -475,4 +474,0 @@
+-    // Tricyclic sodium-channel blockade: broaden the QRS and add a terminal
+-    // positive aVR deflection (teaching pattern; not a toxicity severity scale).
+-    val tricyclicTerminalR = if (tricyclicOverdose && lead == "aVR")
 -        gaussian(qrsCenter + 55f / rrMs, qrsMorphologyComponentWidth(qrsWidth, 3.2f), 0.48f) else 0f
+@@ -657,0 +654,6 @@
++    // Tricyclic sodium-channel blockade: broaden the QRS and add a terminal
++    // positive aVR deflection (teaching pattern; not a toxicity severity scale).
++    // This lead-specific terminal vector is added after global axis projection,
++    // so a normal +60-degree frontal axis cannot invert the characteristic R.
++    val tricyclicTerminalR = if (tricyclicOverdose && lead == "aVR")
 +        gaussian(qrsCenter + 55f / rrMs, qrsMorphologyComponentWidth(qrsWidth, 3.2f), 0.48f) * blockEffect else 0f
-@@ -661 +665 @@
+@@ -661 +663 @@
 -    val qrs = (q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave + tricyclicTerminalR) * blockEffect
 +    val qrs = (q + r + rUpstrokeShoulder + rDownstrokeShoulder + waveS + rPrime + terminalS + lateralNotch + avnrtPseudoR + deltaWave) * blockEffect
-@@ -765 +769 @@
+@@ -765 +767 @@
 -    return atrial + (qrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + repolarization + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike
 +    return atrial + (qrs + pacedQrsMorphology + stShape + osbornWave) * ventricularScale + tricyclicTerminalR + repolarization + u + fibrillation + flutterWaves + atrialPacingSpike + ventricularPacingSpike
