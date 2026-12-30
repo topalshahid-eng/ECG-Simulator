@@ -1,4 +1,4 @@
-name: Build ECG Simulator 1.1.166 APK # fix frontal lead projection return
+name: Build ECG Simulator 1.1.169 APK # start reveal on first measured frame
 on:
   workflow_dispatch:
   push:
@@ -85,6 +85,7 @@ on:
       - '.github/scripts/share-cardiac-cycle-context-across-leads.py'
       - '.github/scripts/add-startup-progressive-reveal.py'
       - '.github/scripts/fix-startup-reveal-draw-direction.py'
+      - '.github/scripts/fix-startup-reveal-first-measured-frame.py'
       - '.github/scripts/bump-version-167.py'
       - '.github/scripts/bump-version-168.py'
       - '.github/scripts/bump-version-165.py'
@@ -473,6 +474,11 @@ jobs:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/fix-startup-reveal-draw-direction.py
 
+      - name: Start reveal from the first measured Canvas frame and bump to 1.1.169
+        env:
+          PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
+        run: python .github/scripts/fix-startup-reveal-first-measured-frame.py
+
       - name: Set intermediate source version to 1.1.163
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
@@ -483,7 +489,7 @@ jobs:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/bump-version-165.py
 
-      - name: Set corrected release version to 1.1.166
+      - name: Set corrected release version to 1.1.169
         env:
           PROJECT_ROOT: ${{ env.PROJECT_ROOT }}
         run: python .github/scripts/bump-version-166.py
