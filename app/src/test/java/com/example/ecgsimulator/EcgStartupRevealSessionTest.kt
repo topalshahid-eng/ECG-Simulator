@@ -19,17 +19,18 @@ class EcgStartupRevealSessionTest {
     }
 
     @Test
-    fun revealFrontMovesAtPaperSweepSpeedAndIsSharedByAllLeads() {
+    fun revealFrontStartsAtRightAndMovesLeftAtPaperSweepSpeed() {
         val session = EcgStartupRevealSession(setOf("I", "II"))
         session.begin(0)
         session.profileReady("I", 0, 2_000_000_000L)
         session.profileReady("II", 0, 2_000_000_000L)
-        assertEquals(0f, session.revealFrontPx(500f, 200f, 2_000_000_000L), 0.001f)
-        assertEquals(100f, session.revealFrontPx(500f, 200f, 2_500_000_000L), 0.001f)
+        assertEquals(500f, session.revealFrontPx(500f, 200f, 2_000_000_000L), 0.001f)
+        assertEquals(400f, session.revealFrontPx(500f, 200f, 2_500_000_000L), 0.001f)
+        assertEquals(0f, session.revealFrontPx(500f, 200f, 4_500_000_000L), 0.001f)
     }
 
     @Test
-    fun sessionCompletesOnlyAfterEveryLeadHasReachedTheReadyRightEdge() {
+    fun sessionCompletesOnlyAfterEveryLeadHasReachedTheLeftEdge() {
         val session = EcgStartupRevealSession(setOf("I", "II"))
         session.begin(4)
         session.profileReady("I", 4, 3_000_000_000L)
@@ -41,7 +42,7 @@ class EcgStartupRevealSessionTest {
         assertTrue(session.isComplete())
         assertEquals(120.0, session.effectiveScrollOffset(200.0), 0.001)
         assertEquals(150.0, session.effectiveScrollOffset(230.0), 0.001)
-        assertEquals(500f, session.revealFrontPx(500f, 200f, 3_000_000_000L), 0.001f)
+        assertEquals(0f, session.revealFrontPx(500f, 200f, 3_000_000_000L), 0.001f)
     }
 
     @Test
