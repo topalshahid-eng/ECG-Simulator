@@ -34,11 +34,27 @@ class EcgStartupRevealSessionTest {
         session.begin(4)
         session.profileReady("I", 4, 3_000_000_000L)
         session.profileReady("II", 4, 3_000_000_000L)
-        session.markLeadViewportReady("I")
+        session.holdScrollOffset(120.0)
+        session.markLeadViewportReady("I", 200.0)
         assertFalse(session.isComplete())
-        session.markLeadViewportReady("II")
+        session.markLeadViewportReady("II", 200.0)
         assertTrue(session.isComplete())
+        assertEquals(120.0, session.effectiveScrollOffset(200.0), 0.001)
+        assertEquals(150.0, session.effectiveScrollOffset(230.0), 0.001)
         assertEquals(500f, session.revealFrontPx(500f, 200f, 3_000_000_000L), 0.001f)
+    }
+
+    @Test
+    fun scrollOffsetStaysFixedDuringRevealAndResumesWithoutAJump() {
+        val session = EcgStartupRevealSession(setOf("I", "II"))
+        session.begin(10)
+        session.holdScrollOffset(75.0)
+        assertEquals(75.0, session.effectiveScrollOffset(175.0), 0.001)
+        session.markLeadViewportReady("I", 225.0)
+        assertEquals(75.0, session.effectiveScrollOffset(225.0), 0.001)
+        session.markLeadViewportReady("II", 225.0)
+        assertEquals(75.0, session.effectiveScrollOffset(225.0), 0.001)
+        assertEquals(90.0, session.effectiveScrollOffset(240.0), 0.001)
     }
 
     @Test
