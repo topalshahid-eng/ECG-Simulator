@@ -53,3 +53,5 @@ jobs:
             ECG-Simulator-1.1.192.apk.sha256
             source-project/app/build/reports/tests/testDebugUnitTest/index.html
           retention-days: 30
+
+# CI trigger: verify exact morphology fallback patch
