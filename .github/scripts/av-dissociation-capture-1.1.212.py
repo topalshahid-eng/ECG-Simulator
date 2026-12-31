@@ -121,8 +121,19 @@ picker_test = root / "app/src/test/java/com/example/ecgsimulator/ScenarioPickerO
 picker = picker_test.read_text(encoding="utf-8")
 unsupported_line = '            "AV-диссоциация с захватом (capture beats)",\n'
 if picker.count(unsupported_line) != 1:
-    raise SystemExit("Expected exactly one obsolete capture-is-unsupported assertion")
-picker_test.write_text(picker.replace(unsupported_line, "", 1), encoding="utf-8")
+    raise SystemExit("Expected exactly one obsolete capture-is-unsupported list entry")
+picker = picker.replace(unsupported_line, "", 1)
+old_negative_test = '''    @Test
+    fun unsupportedCandidateRemainsDisabled() {
+        val unsupported = EcgScenarioOptionId.fromLegacy(
+            EcgScenarioGroupId.CONDUCTION, "AV-диссоциация с захватом (capture beats)"
+        )!!
+        assertFalse(scenarioOptionIsEnabled(unsupported, emptyMap()))
+    }
+'''
+if picker.count(old_negative_test) != 1:
+    raise SystemExit("Expected exactly one obsolete negative capture test")
+picker_test.write_text(picker.replace(old_negative_test, "", 1), encoding="utf-8")
 
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text(encoding="utf-8")
