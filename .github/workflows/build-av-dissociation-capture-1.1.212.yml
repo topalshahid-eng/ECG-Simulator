@@ -1,5 +1,9 @@
 name: Build ECG Simulator 1.1.212 — AV dissociation capture beats
 on:
+  push:
+    paths:
+      - ".github/workflows/build-av-dissociation-capture-1.1.212.yml"
+      - ".github/scripts/av-dissociation-capture-1.1.212.py"
   pull_request:
     paths:
       - ".github/workflows/build-av-dissociation-capture-1.1.212.yml"
