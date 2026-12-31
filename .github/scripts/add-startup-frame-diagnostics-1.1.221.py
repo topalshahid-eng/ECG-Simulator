@@ -1,0 +1,190 @@
+from pathlib import Path
+import sys
+
+if len(sys.argv) != 2:
+    raise SystemExit("usage: add-startup-frame-diagnostics.py SOURCE_PROJECT_DIR")
+root = Path(sys.argv[1]).resolve()
+
+collector = root / "app/src/main/java/com/example/ecgsimulator/StartupFrameDiagnostics.kt"
+collector.write_text(r'''package com.example.ecgsimulator
+import android.app.Activity
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
+import android.view.FrameMetrics
+import android.view.Window
+import java.util.Locale
+
+/** Short startup-only frame sample for the isolated diagnostic APK. */
+internal class StartupFrameDiagnostics(activity: Activity, private val onReport: (String) -> Unit) {
+    private val window = activity.window
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = HandlerThread("EcgFrameMetrics").apply { start() }
+    private val callback = Handler(worker.looper)
+    private val started = SystemClock.elapsedRealtimeNanos()
+    private val lock = Any()
+    private val samples = LongArray(2048)
+    private var count = 0
+    private var total = 0L
+    private var draw = 0L
+    private var layout = 0L
+    private var max = 0L
+    private var missed = 0
+    private var missedTwice = 0
+    private var dropped = 0L
+    private var firstFrameMs = -1.0
+    private var stopped = false
+
+    private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, droppedSinceLast ->
+        val frame = metrics.getMetric(FrameMetrics.TOTAL_DURATION).coerceAtLeast(0L)
+        val drawFrame = metrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)
+        val layoutFrame = metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L)
+        val deadline = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L } ?: 16_666_667L
+        val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+        synchronized(lock) {
+            if (!stopped) {
+                if (firstFrameMs < 0.0) firstFrameMs = elapsed
+                if (count < samples.size) samples[count++] = frame
+                total += frame
+                draw += drawFrame
+                layout += layoutFrame
+                if (frame > max) max = frame
+                if (frame > deadline) missed++
+                if (frame > deadline * 2L) missedTwice++
+                dropped += droppedSinceLast.toLong()
+            }
+        }
+    }
+    private val finishRunnable = Runnable { finish() }
+
+    fun start() {
+        window.addOnFrameMetricsAvailableListener(listener, callback)
+        main.postDelayed(finishRunnable, 12_000L)
+    }
+
+    fun cancel() {
+        synchronized(lock) {
+            if (stopped) return
+            stopped = true
+        }
+        main.removeCallbacks(finishRunnable)
+        window.removeOnFrameMetricsAvailableListener(listener)
+        worker.quitSafely()
+    }
+
+    private fun finish() {
+        val report = synchronized(lock) {
+            if (stopped) return
+            stopped = true
+            val sorted = samples.copyOf(count)
+            sorted.sort()
+            val p95 = if (count > 0) sorted[((count * 95 + 99) / 100 - 1).coerceIn(0, count - 1)] else 0L
+            fun ms(value: Long) = String.format(Locale.US, "%.1f", value / 1_000_000.0)
+            val avg = if (count > 0) total / count else 0L
+            val avgDraw = if (count > 0) draw / count else 0L
+            val avgLayout = if (count > 0) layout / count else 0L
+            buildString {
+                appendLine("Окно измерения: первые 12 секунд после запуска")
+                appendLine("Кадров получено: " + count)
+                appendLine("До первого кадра (приблизительно): " + if (firstFrameMs >= 0) String.format(Locale.US, "%.1f мс", firstFrameMs) else "нет данных")
+                appendLine("Среднее время кадра: " + ms(avg) + " мс")
+                appendLine("95-й процентиль кадра: " + ms(p95) + " мс")
+                appendLine("Самый долгий кадр: " + ms(max) + " мс")
+                appendLine("Кадры дольше своего deadline: " + missed)
+                appendLine("Кадры дольше 2× deadline: " + missedTwice)
+                appendLine("Среднее draw: " + ms(avgDraw) + " мс")
+                appendLine("Среднее layout/measure: " + ms(avgLayout) + " мс")
+                appendLine("Пропущено callback-отчётов Android: " + dropped)
+                appendLine()
+                append("Сделайте снимок этого окна и пришлите его для сравнения запусков.")
+            }
+        }
+        main.removeCallbacks(finishRunnable)
+        window.removeOnFrameMetricsAvailableListener(listener)
+        worker.quitSafely()
+        onReport(report)
+    }
+}
+''', encoding="utf-8")
+
+main = root / "app/src/main/java/com/example/ecgsimulator/MainActivity.kt"
+s = main.read_text(encoding="utf-8")
+assert "startupFrameDiagnostics" not in s
+s = s.replace(
+    "    private lateinit var tvDisplayController: TvDisplayController\n",
+    "    private lateinit var tvDisplayController: TvDisplayController\n    private val startupDiagnosticReport = mutableStateOf<String?>(null)\n    private var startupFrameDiagnostics: StartupFrameDiagnostics? = null\n",
+    1
+)
+s = s.replace(
+    "        enableImmersiveMode()\n        setContent { EcgSimulatorApp(tvDisplayController) }\n",
+    """        enableImmersiveMode()
+        startupFrameDiagnostics = StartupFrameDiagnostics(this) { report ->
+            startupDiagnosticReport.value = report
+        }.also { it.start() }
+        setContent { EcgSimulatorApp(tvDisplayController, startupDiagnosticReport.value) }
+""",
+    1
+)
+s = s.replace(
+    "    override fun onDestroy() {\n        if (::tvDisplayController.isInitialized) tvDisplayController.release()\n",
+    "    override fun onDestroy() {\n        startupFrameDiagnostics?.cancel()\n        if (::tvDisplayController.isInitialized) tvDisplayController.release()\n",
+    1
+)
+main.write_text(s, encoding="utf-8")
+
+ui = root / "app/src/main/java/com/example/ecgsimulator/EcgUi.kt"
+s = ui.read_text(encoding="utf-8")
+assert "startupDiagnosticReport: String? = null" not in s
+s = s.replace(
+    "internal fun EcgSimulatorApp(tvDisplayController: TvDisplayController) {",
+    "internal fun EcgSimulatorApp(tvDisplayController: TvDisplayController, startupDiagnosticReport: String? = null) {",
+    1
+)
+needle = "    val context = LocalContext.current\n"
+assert needle in s
+s = s.replace(needle, needle + """    var showStartupDiagnostic by remember(startupDiagnosticReport) {
+        mutableStateOf(startupDiagnosticReport != null)
+    }
+""", 1)
+marker = "    Surface(Modifier.fillMaxSize(), color = Color(0xFF08131D)) {\n"
+assert marker in s
+dialog = """    if (startupDiagnosticReport != null && showStartupDiagnostic && !showStartupWarning) {
+        AlertDialog(
+            onDismissRequest = { showStartupDiagnostic = false },
+            title = { Text("Замер плавности запуска") },
+            text = { Text(startupDiagnosticReport) },
+            confirmButton = {
+                TextButton(onClick = { showStartupDiagnostic = false }) { Text("Закрыть") }
+            }
+        )
+    }
+"""
+s = s.replace(marker, dialog + marker, 1)
+ui.write_text(s, encoding="utf-8")
+
+gradle = root / "app/build.gradle.kts"
+s = gradle.read_text(encoding="utf-8")
+assert 'applicationId = "com.example.ecgsimulator"' in s
+assert "versionCode = 330" in s
+assert 'versionName = "1.1.220"' in s
+s = s.replace('applicationId = "com.example.ecgsimulator"', 'applicationId = "com.example.ecgsimulator.framediagnostic"', 1)
+s = s.replace("versionCode = 330", "versionCode = 1331", 1)
+s = s.replace('versionName = "1.1.220"', 'versionName = "1.1.221-frame-diagnostic"', 1)
+marker = "    buildFeatures {\n"
+assert marker in s
+s = s.replace(marker, """    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+""" + marker, 1)
+gradle.write_text(s, encoding="utf-8")
+
+manifest = root / "app/src/main/AndroidManifest.xml"
+ms = manifest.read_text(encoding="utf-8")
+assert 'android:label="ECG Simulator"' in ms
+ms = ms.replace('android:label="ECG Simulator"', 'android:label="ECG Simulator (Frame Diagnostic)"', 1)
+manifest.write_text(ms, encoding="utf-8")
+print("Startup frame diagnostics prepared.")
