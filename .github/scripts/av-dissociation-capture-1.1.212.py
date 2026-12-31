@@ -117,6 +117,13 @@ class AvDissociationCaptureBeatTest {
 }
 """, encoding="utf-8")
 
+picker_test = root / "app/src/test/java/com/example/ecgsimulator/ScenarioPickerOptionSpecificEnablementTest.kt"
+picker = picker_test.read_text(encoding="utf-8")
+unsupported_line = '            "AV-диссоциация с захватом (capture beats)",\\n'
+if picker.count(unsupported_line) != 1:
+    raise SystemExit("Expected exactly one obsolete capture-is-unsupported assertion")
+picker_test.write_text(picker.replace(unsupported_line, "", 1), encoding="utf-8")
+
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text(encoding="utf-8")
 g, n1 = re.subn(r'versionCode\s*=\s*321', 'versionCode = 322', g, count=1)
