@@ -9,3 +9,5 @@
 Build script anchor corrected; rerun CI on this revision.
 
 Validation script corrected; rerun CI.
+
+Adapter patch now updates all three registry/runtime occurrences exactly once.
