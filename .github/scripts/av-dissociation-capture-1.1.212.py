@@ -7,7 +7,7 @@ adapter = base / "EcgScenarioEngineAdapters.kt"
 text = adapter.read_text(encoding="utf-8")
 
 label = "AV-диссоциация с захватом (capture beats)"
-old_registry = '"Блокада ножки + AV-блокада III", "AV-диссоциация"'
+old_registry = '"AV-диссоциация"'
 if text.count(old_registry) != 3:
     raise SystemExit(f"Expected three AV dissociation registry/predicate anchors, found {text.count(old_registry)}")
 text = text.replace(old_registry, old_registry + ', "' + label + '"')
