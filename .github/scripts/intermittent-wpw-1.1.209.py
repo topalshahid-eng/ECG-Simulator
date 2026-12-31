@@ -6,6 +6,8 @@ def rep(rel, old, new, count=1):
  if s.count(old)<count: raise SystemExit(f"anchor missing {rel}: {old[:100]!r} count={s.count(old)}")
  s=s.replace(old,new,count); p.write_text(s,encoding="utf-8")
 A="app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
+rep(A, '"Синдром укороченного PR"\\n)', '"Синдром укороченного PR", "Феномен WPW (интермиттирующий)"\\n)')
+rep(A, '"Синдром укороченного PR"\\n        )', '"Синдром укороченного PR", "Феномен WPW (интермиттирующий)"\\n        )')
 needle="internal fun EcgSettings.hasWideConductionQrs(): Boolean =\n"
 helper='''internal fun EcgSettings.hasIntermittentWpwPreexcitation(beatNo: Int): Boolean =
     effectiveConduction() == "Феномен WPW (интермиттирующий)" && Math.floorMod(beatNo, 2) == 0
