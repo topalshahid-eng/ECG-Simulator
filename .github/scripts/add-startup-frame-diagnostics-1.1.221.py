@@ -166,11 +166,11 @@ ui.write_text(s, encoding="utf-8")
 gradle = root / "app/build.gradle.kts"
 s = gradle.read_text(encoding="utf-8")
 assert 'applicationId = "com.example.ecgsimulator"' in s
-assert "versionCode = 330" in s
-assert 'versionName = "1.1.220"' in s
+assert "versionCode = 331" in s
+assert 'versionName = "1.1.221"' in s
 s = s.replace('applicationId = "com.example.ecgsimulator"', 'applicationId = "com.example.ecgsimulator.framediagnostic"', 1)
-s = s.replace("versionCode = 330", "versionCode = 1331", 1)
-s = s.replace('versionName = "1.1.220"', 'versionName = "1.1.221-frame-diagnostic"', 1)
+s = s.replace("versionCode = 331", "versionCode = 1331", 1)
+s = s.replace('versionName = "1.1.221"', 'versionName = "1.1.221-frame-diagnostic"', 1)
 marker = "    buildFeatures {\n"
 assert marker in s
 s = s.replace(marker, """    buildTypes {
