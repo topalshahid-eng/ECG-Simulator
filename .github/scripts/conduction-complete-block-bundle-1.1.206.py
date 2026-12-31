@@ -11,16 +11,8 @@ text = adapter.read_text(encoding="utf-8")
 old = '"Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)"'
 new = old + ', "Блокада ножки + AV-блокада III"'
 if text.count(old) != 3:
-    raise SystemExit(f"Expected exactly two conduction registry anchors, found {text.count(old)}")
+    raise SystemExit(f"Expected exactly three adapter anchors, found {text.count(old)}")
 text = text.replace(old, new)
-
-old_wide = 'effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)")'
-new_wide = old_wide[:-1] + ', "Блокада ножки + AV-блокада III")'
-if text.count(old_wide) != 1:
-    raise SystemExit("Wide-QRS adapter anchor mismatch")
-text = text.replace(old_wide, new_wide)
-
-
 
 adapter.write_text(text, encoding="utf-8")
 
