@@ -7,15 +7,10 @@ adapter = base / "EcgScenarioEngineAdapters.kt"
 text = adapter.read_text(encoding="utf-8")
 
 label = "AV-диссоциация с захватом (capture beats)"
-text, n1 = text.replace(
-    '"Блокада ножки + AV-блокада III", "AV-диссоциация"',
-    '"Блокада ножки + AV-блокада III", "AV-диссоциация", "' + label + '"',
-), 0
-# Validate and update the supported conduction registry and picker support list separately.
-if '"AV-диссоциация"' not in text:
-    raise SystemExit("AV dissociation registry anchor not found")
-text = text.replace('"Блокада ножки + AV-блокада III", "AV-диссоциация"', '"Блокада ножки + AV-блокада III", "AV-диссоциация", "' + label + '"', 1)
-text = text.replace('"Блокада ножки + AV-блокада III", "AV-диссоциация"', '"Блокада ножки + AV-блокада III", "AV-диссоциация", "' + label + '"', 1)
+old_registry = '"Блокада ножки + AV-блокада III", "AV-диссоциация"'
+if text.count(old_registry) != 3:
+    raise SystemExit(f"Expected three AV dissociation registry/predicate anchors, found {text.count(old_registry)}")
+text = text.replace(old_registry, old_registry + ', "' + label + '"')
 adapter.write_text(text, encoding="utf-8")
 
 timing = base / "EcgRhythmTiming.kt"
@@ -31,8 +26,7 @@ internal fun avDissociationCaptureQrsPhase(settings: EcgSettings, beatNo: Int): 
     val atrialRate = settings.completeBlockAtrialRate.coerceIn(40f, 180f)
     val pPhase = completeBlockAtrialPhase(beatNo, 0f, atrialRate, ventricularRate)
     val escapePhase = 0.50f
-    val timeToEscapeMs = Math.floorMod(0, 1).toFloat() +
-        ((escapePhase - pPhase + 1f) % 1f) * rrMs
+    val timeToEscapeMs = ((escapePhase - pPhase + 1f) % 1f) * rrMs
     val prMs = settings.pr.coerceIn(100f, 220f)
     if (timeToEscapeMs !in 100f..220f) return null
     return (pPhase + prMs / rrMs) % 1f
@@ -119,8 +113,8 @@ class AvDissociationCaptureBeatTest {
 
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text(encoding="utf-8")
-g, n1 = re.subn(r'versionCode\\s*=\\s*321', 'versionCode = 322', g, count=1)
-g, n2 = re.subn(r'versionName\\s*=\\s*"1\\.1\\.211"', 'versionName = "1.1.212"', g, count=1)
+g, n1 = re.subn(r'versionCode\s*=\s*321', 'versionCode = 322', g, count=1)
+g, n2 = re.subn(r'versionName\s*=\s*"1\.1\.211"', 'versionName = "1.1.212"', g, count=1)
 if n1 != 1 or n2 != 1:
     raise SystemExit("Could not safely bump version to 1.1.212 / 322")
 gradle.write_text(g, encoding="utf-8")
