@@ -1,0 +1,91 @@
+name: ECG Simulator 1.1.220 — Release performance diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-release-diagnostic-1.1.220.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the verified 1.1.220 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53037996375 -R ${{ github.repository }} -n ECG-Simulator-1.1.220-build -D /tmp/base
+          mkdir -p source-project
+          unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.220-source-project.zip' -print -quit)" -d source-project
+      - name: Prepare isolated Release diagnostic package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source-project/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace('applicationId = "com.example.ecgsimulator"', 'applicationId = "com.example.ecgsimulator.releasecheck"')
+          s = s.replace('versionCode = 330', 'versionCode = 1330')
+          s = s.replace('versionName = "1.1.220"', 'versionName = "1.1.220-release-check"')
+          marker = '    buildFeatures {'
+          release = '''    buildTypes {
+              getByName("release") {
+                  isMinifyEnabled = true
+                  signingConfig = signingConfigs.getByName("debug")
+                  proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+              }
+          }
+
+'''
+          if marker not in s:
+              raise SystemExit("Cannot locate buildFeatures insertion point")
+          s = s.replace(marker, release + marker, 1)
+          p.write_text(s)
+          manifest = Path("source-project/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text().replace('android:label="ECG Simulator"', 'android:label="ECG Simulator — Release test"')
+          manifest.write_text(m)
+          print("Diagnostic applicationId and version:")
+          print("\n".join(line for line in s.splitlines() if "applicationId" in line or "versionCode" in line or "versionName" in line or "isMinifyEnabled" in line))
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build optimized Release APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+      - name: Verify APK metadata, tests and checksum
+        run: |
+          APK="source-project/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator.releasecheck' versionCode='1330' versionName='1.1.220-release-check'"
+          python3 - <<'PYTEST'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          totals = [0, 0, 0, 0]
+          for f in files:
+              root = ET.parse(f).getroot()
+              for i, key in enumerate(('tests', 'failures', 'errors', 'skipped')):
+                  totals[i] += int(root.attrib.get(key, 0))
+          print(f"JUnit totals: tests={totals[0]}, failures={totals[1]}, errors={totals[2]}, skipped={totals[3]}")
+          assert totals[0] >= 349 and totals[1] == totals[2] == totals[3] == 0
+          PYTEST
+          sha256sum "$APK" > ECG-Simulator-1.1.220-release-check.apk.sha256
+      - name: Package diagnostic source project
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.220-release-check-source.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.220-release-diagnostic
+          path: |
+            source-project/app/build/outputs/apk/release/app-release.apk
+            ECG-Simulator-1.1.220-release-check-source.zip
+            ECG-Simulator-1.1.220-release-check.apk.sha256
+          retention-days: 30
