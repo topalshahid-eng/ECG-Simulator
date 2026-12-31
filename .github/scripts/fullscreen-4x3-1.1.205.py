@@ -11,9 +11,10 @@ def replace_once(path, old, new, label):
     p.write_text(s.replace(old, new, 1))
 
 replace_once("app/src/main/java/com/example/ecgsimulator/MainActivity.kt",
-"""import android.os.Bundle
+"""package com.example.ecgsimulator
 """,
-"""import android.os.Bundle
+"""package com.example.ecgsimulator
+
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
