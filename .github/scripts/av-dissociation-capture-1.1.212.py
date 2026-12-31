@@ -49,15 +49,6 @@ if t.count(old) != 1:
 t = t.replace(old, new, 1)
 timing.write_text(t, encoding="utf-8")
 
-# The capture-beat variant retains independent atrial and ventricular clocks.
-adapter_text = adapter.read_text(encoding="utf-8")
-old = 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация")'
-new = 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "' + label + '")'
-if old not in adapter_text:
-    raise SystemExit("complete AV block predicate anchor mismatch")
-adapter_text = adapter_text.replace(old, new, 1)
-adapter.write_text(adapter_text, encoding="utf-8")
-
 test = root / "app/src/test/java/com/example/ecgsimulator/AvDissociationCaptureBeatTest.kt"
 if test.exists():
     raise SystemExit("Capture-beat test already exists")
