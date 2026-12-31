@@ -5,7 +5,7 @@ root = Path(os.environ.get("PROJECT_ROOT", ".")).resolve()
 test_file = root / "app/src/test/java/com/example/ecgsimulator/EcgRenderedMorphologyTest.kt"
 text = test_file.read_text(encoding="utf-8")
 marker = "\n}"
-assert text.endswith(marker), "Expected final class closing brace"
+assert text.rstrip().endswith("}"), "Expected final class closing brace"
 method = """
 
     @Test fun avDissociationCaptureBeatIsNarrowerThanVentricularEscapeBeat() {
@@ -31,7 +31,7 @@ method = """
         )
     }
 """
-test_file.write_text(text[:-len(marker)] + method + marker, encoding="utf-8")
+trimmed = text.rstrip()\nassert trimmed.endswith("}")\ntest_file.write_text(trimmed[:-1] + method + "\\n}\\n", encoding="utf-8")
 
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text(encoding="utf-8")
