@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - ".github/workflows/build-startup-frame-diagnostic-1.1.221.yml"
+      - ".github/scripts/add-startup-frame-diagnostics-1.1.221.py"
   workflow_dispatch:
 permissions:
   contents: read
