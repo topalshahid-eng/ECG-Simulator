@@ -1,9 +1,5 @@
-name: Build ECG Simulator 1.1.200 — canonical pacing fault aliases
+name: Build ECG Simulator 1.1.200 — pacing alias regression
 on:
-  push:
-    paths:
-      - ".github/workflows/build-pacing-aliases-1.1.200.yml"
-      - ".github/scripts/pacing-aliases-1.1.200.patch.gz.b64"
   pull_request:
     paths:
       - ".github/workflows/build-pacing-aliases-1.1.200.yml"
@@ -22,7 +18,7 @@ jobs:
           gh run download 52915188068 -R ${{ github.repository }} -n ECG-Simulator-1.1.199-build -D /tmp/base
           mkdir -p source-project
           unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.199-source-project.zip' -print -quit)" -d source-project
-      - name: Apply narrowly scoped pacing alias patch
+      - name: Apply targeted pacing alias patch
         run: |
           base64 -d .github/scripts/pacing-aliases-1.1.200.patch.gz.b64 | gunzip > /tmp/pacing-aliases.patch
           patch --batch --forward -p1 -d source-project < /tmp/pacing-aliases.patch
@@ -69,3 +65,4 @@ jobs:
             ECG-Simulator-1.1.200.apk.sha256
             source-project/app/build/reports/tests/testDebugUnitTest/index.html
           retention-days: 30
+# Keep the PR path filter active for the targeted patch.
