@@ -1,0 +1,71 @@
+name: Build ECG Simulator 1.1.199 — enable respiratory sinus arrhythmia
+on:
+  push:
+    paths:
+      - ".github/workflows/build-scenario-enabled-1.1.199.yml"
+      - ".github/scripts/scenario-enabled-1.1.199.patch.gz.b64"
+  pull_request:
+    paths:
+      - ".github/workflows/build-scenario-enabled-1.1.199.yml"
+      - ".github/scripts/scenario-enabled-1.1.199.patch.gz.b64"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 1.1.198 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52911887411 -R ${{ github.repository }} -n ECG-Simulator-1.1.198-build -D /tmp/base
+          mkdir -p source-project
+          unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.198-source-project.zip' -print -quit)" -d source-project
+      - name: Apply targeted scenario availability fix
+        run: |
+          base64 -d .github/scripts/scenario-enabled-1.1.199.patch.gz.b64 | gunzip > /tmp/scenario-enabled.patch
+          patch --batch --forward -p1 -d source-project < /tmp/scenario-enabled.patch
+          grep -E 'versionCode = 309|versionName = "1.1.199"' source-project/app/build.gradle.kts
+          grep -q '"Синусовая аритмия (дыхательная)"' source-project/app/src/main/java/com/example/ecgsimulator/EcgModels.kt
+          grep -q 'respiratorySinusArrhythmiaIsEnabledInScenarioPicker' source-project/app/src/test/java/com/example/ecgsimulator/RespiratorySinusArrhythmiaTest.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run unit tests and build APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Verify APK metadata, tests and checksum
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging source-project/app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.example.ecgsimulator' versionCode='309' versionName='1.1.199'"
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          totals = [0, 0, 0, 0]
+          for f in files:
+              r = ET.parse(f).getroot()
+              for i, k in enumerate(('tests', 'failures', 'errors', 'skipped')):
+                  totals[i] += int(r.attrib.get(k, 0))
+          print(f"JUnit totals: tests={totals[0]}, failures={totals[1]}, errors={totals[2]}, skipped={totals[3]}")
+          assert totals[0] >= 335 and totals[1] == totals[2] == totals[3] == 0
+          PY
+          sha256sum source-project/app/build/outputs/apk/debug/app-debug.apk > ECG-Simulator-1.1.199.apk.sha256
+      - name: Package source project
+        run: |
+          cd source-project
+          zip -qr ../ECG-Simulator-1.1.199-source-project.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.199-build
+          path: |
+            source-project/app/build/outputs/apk/debug/app-debug.apk
+            ECG-Simulator-1.1.199-source-project.zip
+            ECG-Simulator-1.1.199.apk.sha256
+            source-project/app/build/reports/tests/testDebugUnitTest/index.html
+          retention-days: 30
