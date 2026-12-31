@@ -50,8 +50,8 @@ class CompleteBlockWithBundleBranchTest {
         assertEquals(label, scenarioSelections(settings)[1])
         assertTrue(settings.hasCompleteAvBlock())
         assertTrue(settings.hasWideConductionQrs())
-        assertEquals(settings.completeBlockVentricularRate, displayedHeartRate(settings), 0f
-        assertEquals(settings.completeBlockVentricularRate, waveformCycleRate(settings), 0f
+        assertEquals(settings.completeBlockVentricularRate, displayedHeartRate(settings), 0f)
+        assertEquals(settings.completeBlockVentricularRate, waveformCycleRate(settings), 0f)
     }
 }
 """, encoding="utf-8")
