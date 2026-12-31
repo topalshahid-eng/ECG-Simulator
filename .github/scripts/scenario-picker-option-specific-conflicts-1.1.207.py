@@ -37,8 +37,8 @@ picker.write_text(p, encoding="utf-8")
 
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text(encoding="utf-8")
-g, n1 = re.subn(r'versionCode\\s*=\\s*316', 'versionCode = 317', g, count=1)
-g, n2 = re.subn(r'versionName\\s*=\\s*"1\\.1\\.206"', 'versionName = "1.1.207"', g, count=1)
+g, n1 = re.subn(r'versionCode\s*=\s*316', 'versionCode = 317', g, count=1)
+g, n2 = re.subn(r'versionName\s*=\s*"1\.1\.206"', 'versionName = "1.1.207"', g, count=1)
 if n1 != 1 or n2 != 1:
     raise SystemExit("Could not safely bump version to 1.1.207 / 317")
 gradle.write_text(g, encoding="utf-8")
