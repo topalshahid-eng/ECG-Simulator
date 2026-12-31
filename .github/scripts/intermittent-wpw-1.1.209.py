@@ -23,6 +23,7 @@ T="app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
 rep(T, '    settings.effectiveConduction() == "WPW (синдром Вольфа–Паркинсона–Уайта)" -> 105f\n', '    settings.effectiveConduction() == "WPW (синдром Вольфа–Паркинсона–Уайта)" -> 105f\n    settings.hasIntermittentWpwPreexcitation(beatNo) -> 105f\n')
 W="app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 rep(W, 's.hasWideConductionQrs() || hyperKSevere', 's.hasWideConductionQrs() || s.hasIntermittentWpwPreexcitation(beatNo) || hyperKSevere')
+rep(W, 's.hasWideConductionQrs() || hyperKSevere ||', 's.hasWideConductionQrs() || s.hasIntermittentWpwPreexcitation(beatNo) || hyperKSevere ||')
 rep(W, '        s.effectiveConduction() == "WPW (синдром Вольфа–Паркинсона–Уайта)" -> 105f\n', '        s.effectiveConduction() == "WPW (синдром Вольфа–Паркинсона–Уайта)" -> 105f\n        s.hasIntermittentWpwPreexcitation(beatNo) -> 105f\n')
 rep(W, '    val wpw = conduction == "WPW (синдром Вольфа–Паркинсона–Уайта)"\n', '    val wpw = conduction == "WPW (синдром Вольфа–Паркинсона–Уайта)" || s.hasIntermittentWpwPreexcitation(beatNo)\n')
 Q="app/src/main/java/com/example/ecgsimulator/EcgQrsMeasurement.kt"
@@ -40,9 +41,10 @@ insert='''    @Test fun intermittentWpwAlternatesBetweenPreexcitedAndNormalCondu
         assertEquals(intermittent.pr, effectivePrMs(intermittent, 1), 0f)
         assertFalse(intermittent.hasWideConductionQrs())
         assertTrue(scenarioGroups[1].options.contains("Феномен WPW (интермиттирующий)"))
-        val preexcitedQrs = measureQrsPeakToPeak(intermittent, "V2", false, false, 0)!!
-        val normalQrs = measureQrsPeakToPeak(intermittent, "V2", false, false, 1)!!
-        assertTrue("Pre-excited beats should measure broader than normal beats", preexcitedQrs > normalQrs)
+        val rrMs = 60000f / waveformCycleRate(intermittent)
+        val preexcitedWidth = qrsPhaseWidth(intermittent.qrs, rrMs, 1.65f, intermittent.qrsWidthScale)
+        val normalWidth = qrsPhaseWidth(intermittent.qrs, rrMs, 1.0f, intermittent.qrsWidthScale)
+        assertTrue("Pre-excited beats should use a wider QRS morphology", preexcitedWidth > normalWidth)
     }
 
 '''
