@@ -1,5 +1,8 @@
 name: Build ECG Simulator 1.1.202 — unified info and settings dialog
 on:
+  push:
+    branches:
+      - "fix/unified-info-popup-1.1.202"
   pull_request:
     paths:
       - ".github/workflows/build-unified-info-dialog-1.1.202.yml"
