@@ -14,7 +14,8 @@ if text.count(old) != 3:
     raise SystemExit(f"Expected exactly two conduction registry anchors, found {text.count(old)}")
 text = text.replace(old, new)
 
-old_wide = '    effectiveConduction().contains("широким QRS") || effectiveBundleBranchFinding() in setOf("БЛНПГ", "БПНПГ") ||\n        effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)")'
+old_wide = '    effectiveConduction().contains("широким QRS") || effectiveBundleBranchFinding() in setOf("БЛНПГ", "БПНПГ") ||
+        effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)")'
 new_wide = '    effectiveConduction().contains("широким QRS") || effectiveBundleBranchFinding() in setOf("БЛНПГ", "БПНПГ") ||\n        effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)", "Блокада ножки + AV-блокада III")'
 if text.count(old_wide) != 1:
     raise SystemExit("Wide-QRS adapter anchor mismatch")
