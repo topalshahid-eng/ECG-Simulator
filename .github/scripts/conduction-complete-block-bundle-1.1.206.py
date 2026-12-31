@@ -10,7 +10,7 @@ text = adapter.read_text(encoding="utf-8")
 # complete-AV-block handling in the engine, but was omitted from the adapter.
 old = '"Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)"'
 new = old + ', "Блокада ножки + AV-блокада III"'
-if text.count(old) != 2:
+if text.count(old) != 3:
     raise SystemExit(f"Expected exactly two conduction registry anchors, found {text.count(old)}")
 text = text.replace(old, new)
 
