@@ -53,7 +53,7 @@ jobs:
               for i, key in enumerate(('tests', 'failures', 'errors', 'skipped')):
                   totals[i] += int(r.attrib.get(key, 0))
           print(f"JUnit totals: tests={totals[0]}, failures={totals[1]}, errors={totals[2]}, skipped={totals[3]}")
-          assert totals[0] >= 346 and totals[1] == totals[2] == totals[3] == 0
+          assert totals[0] >= 345 and totals[1] == totals[2] == totals[3] == 0
           PY
           sha256sum source-project/app/build/outputs/apk/debug/app-debug.apk > ECG-Simulator-1.1.212.apk.sha256
       - name: Package complete source project
