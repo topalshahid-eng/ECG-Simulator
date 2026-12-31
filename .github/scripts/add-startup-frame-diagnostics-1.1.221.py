@@ -153,7 +153,7 @@ dialog = """    if (startupDiagnosticReport != null && showStartupDiagnostic && 
         AlertDialog(
             onDismissRequest = { showStartupDiagnostic = false },
             title = { Text("Замер плавности запуска") },
-            text = { Text(startupDiagnosticReport) },
+            text = { Text(startupDiagnosticReport, modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(onClick = { showStartupDiagnostic = false }) { Text("Закрыть") }
             }
