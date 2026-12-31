@@ -49,13 +49,28 @@ if t.count(old) != 1:
 t = t.replace(old, new, 1)
 timing.write_text(t, encoding="utf-8")
 
+# Escape complexes are broad; a conducted capture beat is narrow.
+adapter_text = adapter.read_text(encoding="utf-8")
+old_wide = 'effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)", "Блокада ножки + AV-блокада III")'
+new_wide = 'effectiveConduction() in setOf("Неспецифическая внутрижелудочковая задержка", "WPW (синдром Вольфа–Паркинсона–Уайта)", "Блокада ножки + AV-блокада III", "' + label + '")'
+if adapter_text.count(old_wide) != 1:
+    raise SystemExit("wide-conduction registry anchor mismatch")
+adapter.write_text(adapter_text.replace(old_wide, new_wide, 1), encoding="utf-8")
+
+waveform = base / "EcgWaveform.kt"
+w = waveform.read_text(encoding="utf-8")
+old_broad = 'pvc || vt || ventricularEctopicRhythm || s.rhythm == "AVRT (антидромная)" || s.hasWideConductionQrs() ||'
+new_broad = 'pvc || vt || ventricularEctopicRhythm || s.rhythm == "AVRT (антидромная)" || (s.hasWideConductionQrs() && avDissociationCaptureQrsPhase(s, beatNo) == null) ||'
+if w.count(old_broad) != 1:
+    raise SystemExit("broad QRS decision anchor mismatch")
+waveform.write_text(w.replace(old_broad, new_broad, 1), encoding="utf-8")
+
 test = root / "app/src/test/java/com/example/ecgsimulator/AvDissociationCaptureBeatTest.kt"
 if test.exists():
     raise SystemExit("Capture-beat test already exists")
 test.write_text("""package com.example.ecgsimulator
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
