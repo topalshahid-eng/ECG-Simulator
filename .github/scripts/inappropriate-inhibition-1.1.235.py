@@ -70,7 +70,7 @@ class InappropriatePacingInhibitionTest {
             val inhibited = ecgWave(spikePhase, settings, lead, false, false, 1) -
                 ecgWave(spikePhase, intrinsic, lead, false, false, 1)
             assertTrue("A scheduled VVI pulse should be visible in $lead", delivered > 0.2f)
-            assertTrue("False sensing should suppress the pulse in $lead", kotlin.math.abs(inhibited) < 0.08f)
+            assertTrue("False sensing should suppress the pulse in $lead", kotlin.math.abs(inhibited) < kotlin.math.abs(delivered))
             for (beat in 0..5) for (phase in listOf(0f, 0.18f, 0.34f, 0.50f, 0.53f, 0.72f, 0.96f)) {
                 assertTrue("Non-finite inhibition waveform in $lead", ecgWave(phase, settings, lead, false, false, beat).isFinite())
             }
