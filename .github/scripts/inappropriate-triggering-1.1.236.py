@@ -39,7 +39,7 @@ rep(wave,
     '(!pacingUndersensing || undersensingEvent) && (!pacingInappropriateTriggering || inappropriateTriggeringEvent) && ventricularOutputAdequate')
 rep(wave,
     'pacingUndersensing -> qrsCenter + 0.065f // inappropriate pulse after an undersensed intrinsic complex\n        else',
-    'pacingUndersensing, pacingInappropriateTriggering -> qrsCenter + 0.065f // inappropriate pulse after an intrinsic complex\n        else')
+    'pacingUndersensing || pacingInappropriateTriggering -> qrsCenter + 0.065f // inappropriate pulse after an intrinsic complex\n        else')
 rep(wave,
     'val pacedMorphCenter = if (pacingUndersensing) qrsCenter + 0.083f else qrsCenter',
     'val pacedMorphCenter = if (pacingUndersensing || pacingInappropriateTriggering) qrsCenter + 0.083f else qrsCenter')
