@@ -28,10 +28,10 @@ edit(adapters, 'settings.isBatteryDepletionScenario() -> settings.pacingRate.coe
 wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 edit(wave, 'val pacingBatteryDepletion = independentPacing && s.isBatteryDepletionScenario()',
      'val pacingBatteryDepletion = independentPacing && s.isBatteryDepletionScenario()\n    // EMI produces continuous mains-frequency artifact and intermittent oversensing inhibition.\n    val pacingEmi = independentPacing && s.isElectromagneticInterferenceScenario()')
-edit(wave, 'val pacingPulsePresent = when {\n        pacingInsulationFailure -> !insulationNoiseInhibits',
+edit(wave, 'val pacingPulsePresent = when {\\n        pacingInsulationFailure -> !insulationNoiseInhibits',
+     'val emiInhibits = pacingEmi && Math.floorMod(beatNo, 4) == 2\\n    val pacingPulsePresent = when {\\n        pacingEmi -> !emiInhibits\\n        pacingInsulationFailure -> !insulationNoiseInhibits')
 edit(wave, 'val pacingCapturePresent = !pacingNonCapture && !pacingOutputFailure && !(pacingInsulationFailure && insulationNoiseInhibits) &&',
      'val pacingCapturePresent = !pacingNonCapture && !pacingOutputFailure && !(pacingInsulationFailure && insulationNoiseInhibits) && !(pacingEmi && emiInhibits) &&')
-     'val emiInhibits = pacingEmi && Math.floorMod(beatNo, 4) == 2\n    val pacingPulsePresent = when {\n        pacingEmi -> !emiInhibits\n        pacingInsulationFailure -> !insulationNoiseInhibits')
 edit(wave, 'val insulationNoise = if (pacingInsulationFailure && Math.floorMod(beatNo, 3) == 1 && p in 0.30f..0.46f) {',
      'val emiNoise = if (pacingEmi) {\n        val rate = waveformCycleRate(s).coerceIn(30f, 180f)\n        val mainsCyclesPerBeat = 50f * 60f / rate\n        val leadScale = when (lead) { "II", "V1", "V2" -> 1.0f; "aVR" -> 0.72f; else -> 0.85f }\n        leadScale * (0.075f * sin(p * 2f * PI.toFloat() * mainsCyclesPerBeat) + 0.018f * sin(p * 2f * PI.toFloat() * mainsCyclesPerBeat * 2f))\n    } else 0f\n    val insulationNoise = if (pacingInsulationFailure && Math.floorMod(beatNo, 3) == 1 && p in 0.30f..0.46f) {')
 edit(wave, 'return atrial + insulationNoise + (qrs +', 'return atrial + emiNoise + insulationNoise + (qrs +')
