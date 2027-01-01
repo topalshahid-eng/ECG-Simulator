@@ -29,6 +29,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private val bucketTotals = LongArray(6)
     private val bucketCommands = LongArray(6)
     private val bucketGpus = LongArray(6)
+    private val bucketDraws = LongArray(6)
+    private val bucketUnknowns = LongArray(6)
+    private val bucketSwaps = LongArray(6)
+    private val bucketMax = LongArray(6)
     private val bucketMissed = IntArray(6)
     private val bucketSamples = Array(6) { LongArray(512) }
     private var count = 0
@@ -41,6 +45,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private var animation = 0L
     private var inputHandling = 0L
     private var gpu = 0L
+    private var unknownDelay = 0L
     private var max = 0L
     private var missed = 0
     private var missedTwice = 0
@@ -58,6 +63,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
         val animationFrame = metrics.getMetric(FrameMetrics.ANIMATION_DURATION).coerceAtLeast(0L)
         val inputFrame = metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION).coerceAtLeast(0L)
         val gpuFrame = metrics.getMetric(FrameMetrics.GPU_DURATION).coerceAtLeast(0L)
+        val unknownFrame = metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION).coerceAtLeast(0L)
         val deadline = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L } ?: 16_666_667L
         val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
         synchronized(lock) {
@@ -69,6 +75,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 bucketTotals[bucket] += frame
                 bucketCommands[bucket] += commandFrame
                 bucketGpus[bucket] += gpuFrame
+                bucketDraws[bucket] += drawFrame
+                bucketUnknowns[bucket] += unknownFrame
+                bucketSwaps[bucket] += swapFrame
+                if (frame > bucketMax[bucket]) bucketMax[bucket] = frame
                 total += frame
                 draw += drawFrame
                 layout += layoutFrame
@@ -78,6 +88,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 animation += animationFrame
                 inputHandling += inputFrame
                 gpu += gpuFrame
+                unknownDelay += unknownFrame
                 if (frame > max) max = frame
                 if (frame > deadline) { missed++; bucketMissed[bucket]++ }
                 if (frame > deadline * 2L) missedTwice++
@@ -119,6 +130,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             val avgAnimation = if (count > 0) animation / count else 0L
             val avgInput = if (count > 0) inputHandling / count else 0L
             val avgGpu = if (count > 0) gpu / count else 0L
+            val avgUnknown = if (count > 0) unknownDelay / count else 0L
             buildString {
                 appendLine("Окно измерения: первые 12 секунд после запуска")
                 appendLine("Кадров получено: " + count)
@@ -136,6 +148,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 appendLine("Среднее animation: " + ms(avgAnimation) + " мс")
                 appendLine("Среднее input handling: " + ms(avgInput) + " мс")
                 appendLine("Среднее GPU duration: " + ms(avgGpu) + " мс")
+                appendLine("Среднее unknown delay: " + ms(avgUnknown) + " мс")
                 appendLine()
                 appendLine("Разбивка по первым 2-секундным интервалам (по времени получения отчёта):")
                 for (i in 0 until 6) {
@@ -146,7 +159,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     val bucketAvg = if (n > 0) bucketTotals[i] / n else 0L
                     val bucketCommandAvg = if (n > 0) bucketCommands[i] / n else 0L
                     val bucketGpuAvg = if (n > 0) bucketGpus[i] / n else 0L
-                    appendLine("${i * 2}-${i * 2 + 2} с: кадров=$n, среднее=${ms(bucketAvg)} мс, P95=${ms(bucketP95)} мс, command=${ms(bucketCommandAvg)} мс, GPU=${ms(bucketGpuAvg)} мс, >deadline=${bucketMissed[i]}")
+                    val bucketDrawAvg = if (n > 0) bucketDraws[i] / n else 0L
+                    val bucketUnknownAvg = if (n > 0) bucketUnknowns[i] / n else 0L
+                    val bucketSwapAvg = if (n > 0) bucketSwaps[i] / n else 0L
+                    appendLine("${i * 2}-${i * 2 + 2} с: кадров=$n, среднее=${ms(bucketAvg)} мс, P95=${ms(bucketP95)} мс, max=${ms(bucketMax[i])} мс, draw=${ms(bucketDrawAvg)} мс, unknown=${ms(bucketUnknownAvg)} мс, command=${ms(bucketCommandAvg)} мс, GPU=${ms(bucketGpuAvg)} мс, swap=${ms(bucketSwapAvg)} мс, >deadline=${bucketMissed[i]}")
                 }
                 appendLine("Пропущено callback-отчётов Android: " + dropped)
                 appendLine()
