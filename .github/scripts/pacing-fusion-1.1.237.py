@@ -29,7 +29,7 @@ rep(wave,
     'val ventricularPaced = !pacingPseudofusion && !pacingFusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING')
 rep(wave,
     'if (((pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed',
-    'if (((pacingFusion && pacingFusionEvent) || (pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular)) && ventricularPacingAllowed')
+    'if ((((pacingFusion && pacingFusionEvent) || pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed')
 rep(wave,
     'val ventricularPacingWasRequired = !pacingPseudofusion && (((ventricularPaced || dualPaced || asynchronousVentricular)',
     'val ventricularPacingWasRequired = !pacingPseudofusion && ((pacingFusion && pacingFusionEvent) || ((ventricularPaced || dualPaced || asynchronousVentricular)')
