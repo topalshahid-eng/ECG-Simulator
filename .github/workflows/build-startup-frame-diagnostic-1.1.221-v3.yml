@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p source-project
           unzip -q "$(find /tmp/base -name 'ECG-Simulator-1.1.221-release-source.zip' -print -quit)" -d source-project
+          python3 .github/scripts/add-startup-frame-diagnostics-1.1.221.py source-project
           python3 .github/scripts/add-startup-frame-diagnostics-1.1.221-v3.py source-project
       - uses: actions/setup-java@v4
         with:
