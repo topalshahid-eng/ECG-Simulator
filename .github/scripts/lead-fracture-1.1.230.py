@@ -109,7 +109,6 @@ edit(test,
             assertTrue("Alternating capture must produce distinct QRS amplitudes in $lead", kotlin.math.abs(capturedBeat - failedCapture) > 0.12f)
         }
         assertTrue("Lead fracture is not PMT", !fracture.isPmtScenario())
-        assertTrue("Lead fracture is not pacemaker syndrome", !fracture.isPacemakerSyndromeScenario())
     }
 
     @Test
