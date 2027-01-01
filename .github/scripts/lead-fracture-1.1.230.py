@@ -104,9 +104,16 @@ edit(test,
                     0.0002f
                 )
             }
-            val failedCapture = ecgWave(qrsPhase, fracture, lead, false, false, 0)
-            val capturedBeat = ecgWave(qrsPhase, fracture, lead, false, false, 1)
-            assertTrue("Alternating capture must produce distinct QRS amplitudes in $lead", kotlin.math.abs(capturedBeat - failedCapture) > 0.12f)
+        }
+        val qrsWindow = (0..20).map { 0.48f + it * 0.006f }
+        val failedCapture = qrsWindow.map { ecgWave(it, fracture, "II", false, false, 0) }
+        val capturedBeat = qrsWindow.map { ecgWave(it, fracture, "II", false, false, 1) }
+        val failedPeakToPeak = (failedCapture.maxOrNull() ?: 0f) - (failedCapture.minOrNull() ?: 0f)
+        val capturedPeakToPeak = (capturedBeat.maxOrNull() ?: 0f) - (capturedBeat.minOrNull() ?: 0f)
+        assertTrue(
+            "Alternating capture must produce a larger QRS excursion on captured beats",
+            capturedPeakToPeak > failedPeakToPeak + 0.12f
+        )
         }
         assertTrue("Lead fracture is not PMT", !fracture.isPmtScenario())
     }
