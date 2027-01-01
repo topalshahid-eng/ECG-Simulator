@@ -1,3 +1,4 @@
+# Trigger CI after workflow registration.
 from pathlib import Path
 ROOT = Path("source-project")
 def edit(rel, old, new, count=1):
