@@ -77,7 +77,6 @@ edit(test,
             heartRate = 70f,
             scenarioPacing = "Повреждение электрода (lead fracture)"
         ).normalized()
-        val ordinaryVvi = fracture.copy(scenarioPacing = "VVI", pacingMode = "VVI")
         assertTrue(scenarioOptionHasWaveformSupport(5, "Повреждение электрода (lead fracture)"))
         assertTrue(fracture.isLeadFractureScenario())
         assertTrue(hasIndependentPacingSelection(fracture))
@@ -93,12 +92,16 @@ edit(test,
                     val signal = ecgWave(phase, fracture, lead, false, false, beatNo)
                     assertTrue("Non-finite lead-fracture signal: lead=$lead beat=$beatNo phase=$phase", signal.isFinite())
                 }
-                // Both successful and failed cycles retain the generator's pacing artifact.
+                // Verify a pacing artifact is emitted on every cycle, including failed capture.
+                val lowOutput = fracture.copy(ventricularOutputAmplitude = 1f)
+                val highOutput = fracture.copy(ventricularOutputAmplitude = 5f)
+                val spikeDelta = ecgWave(spikePhase, highOutput, lead, false, false, beatNo) -
+                    ecgWave(spikePhase, lowOutput, lead, false, false, beatNo)
                 assertEquals(
-                    "Lead fracture must retain pacing artifacts on every cycle in $lead",
-                    ecgWave(spikePhase, fracture, lead, false, false, 0),
-                    ecgWave(spikePhase, fracture, lead, false, false, 1),
-                    0.00002f
+                    "Lead fracture must retain a pacing artifact on every cycle in $lead",
+                    (5f - 1f) / AMPLITUDE_REFERENCE * VENTRICULAR_SPIKE_BASE,
+                    spikeDelta,
+                    0.0002f
                 )
             }
             val failedCapture = ecgWave(qrsPhase, fracture, lead, false, false, 0)
