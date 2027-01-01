@@ -59,6 +59,7 @@ test_body = '''    @Test
             rhythm = EcgRhythmKeys.SINUS,
             pacingMode = "VVI",
             ventricularOutputAmplitude = 3.5f,
+            ventricularSensitivity = 2.0f,
             scenarioPacing = "Стимуляция с синтезом (fusion)"
         ).normalized()
         val intrinsic = fusion.copy(scenarioPacing = "")
