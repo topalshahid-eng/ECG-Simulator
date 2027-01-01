@@ -9,8 +9,9 @@ def split_test_class(source_name, groups):
     lines = source.read_text().splitlines()
     class_index = next(i for i, line in enumerate(lines) if line.startswith("class "))
     header = lines[:class_index]
-    body_end = len(lines) - 1
     starts = [i for i, line in enumerate(lines) if line == "    @Test"]
+    class_members = lines[class_index + 1:starts[0]]
+    body_end = len(lines) - 1
     methods = {}
     for position, start in enumerate(starts):
         end = starts[position + 1] if position + 1 < len(starts) else body_end
@@ -28,6 +29,7 @@ def split_test_class(source_name, groups):
 
     for class_name, names in groups:
         output = header + [f"class {class_name} {{"]
+        output.extend(class_members)
         for name in names:
             output.extend(methods[name])
             output.append("")
