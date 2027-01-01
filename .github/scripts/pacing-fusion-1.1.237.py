@@ -52,7 +52,6 @@ rep(wave,
 test = ROOT / "app/src/test/java/com/example/ecgsimulator/PacingFusionTest.kt"
 test.write_text("""package com.example.ecgsimulator
 
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,15 +78,15 @@ class PacingFusionTest {
             val ordinary = ecgWave(spikePhase, intrinsic, lead, false, false, 1)
             assertTrue("Fusion pacing spike missing in $lead", fused - ordinary > 0.2f)
 
-            val quietBeat = (0..8).filter { Math.floorMod(it, 3) != 1 }
+            val quietDelta = ecgWave(spikePhase, settings, lead, false, false, 0) -
+                ecgWave(spikePhase, intrinsic, lead, false, false, 0)
+            assertTrue("Fusion output must be intermittent in $lead", fused - ordinary - quietDelta > 0.2f)
             for (beat in 0..8) {
                 for (phase in listOf(0f, 0.18f, 0.34f, 0.48f, 0.50f, 0.53f, 0.60f, 0.72f, 0.96f)) {
                     val value = ecgWave(phase, settings, lead, false, false, beat)
                     assertTrue("Non-finite fusion waveform in $lead beat=$beat", value.isFinite())
                 }
             }
-            assertFalse("Fusion must not become a constant paced rhythm in $lead",
-                quietBeat.isEmpty())
         }
     }
 }
