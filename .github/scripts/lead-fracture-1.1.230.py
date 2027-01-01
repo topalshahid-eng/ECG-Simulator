@@ -114,7 +114,6 @@ edit(test,
             "Alternating capture must produce a larger QRS excursion on captured beats",
             capturedPeakToPeak > failedPeakToPeak + 0.12f
         )
-        }
         assertTrue("Lead fracture is not PMT", !fracture.isPmtScenario())
     }
 
