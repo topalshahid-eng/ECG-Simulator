@@ -47,8 +47,8 @@ jobs:
           new = old + '    // Pseudofusion: a ventricular pacing spike falls inside an already ongoing\n    // intrinsic QRS; the myocardium is refractory, so the spike adds no second QRS.\n    val pacingPseudofusion = independentPacing && s.scenarioPacing == "Стимуляция с псевдофузией"\n'
           assert old in s
           s = s.replace(old, new, 1)
-          old = '    val ventricularPaced = s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||\\n        (dualScenario && pacingMode in PACING_VENTRICULAR_MODES) || independentPacingFault'
-          new = '    val ventricularPaced = !pacingPseudofusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||\\n        (dualScenario && pacingMode in PACING_VENTRICULAR_MODES) || independentPacingFault)'
+          old = '    val ventricularPaced = s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||\n        (dualScenario && pacingMode in PACING_VENTRICULAR_MODES) || independentPacingFault'
+          new = '    val ventricularPaced = !pacingPseudofusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||\n        (dualScenario && pacingMode in PACING_VENTRICULAR_MODES) || independentPacingFault)'
           assert old in s
           s = s.replace(old, new, 1)
           old = '    val dualPaced = dualScenario && pacingMode in PACING_DUAL_MODES'
