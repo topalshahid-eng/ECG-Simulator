@@ -57,8 +57,6 @@ val fusionEscapeQrs = gaussian(qrsCenter - 0.020f, qrsWidth * 1.35f, -0.12f * es
     gaussian(qrsCenter + 0.032f, qrsWidth * 1.55f, -0.26f * escapePolarity)
 val fusionWeight = 0.42f * avFusionBlend
 val qrs = ((primaryQrs * (1f - fusionWeight)) + (fusionEscapeQrs * fusionWeight) + tachyBradySecondQrs) * blockEffect * sinusQrsContribution''')
-edit(adapters, 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)")',
-     'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 # Version bump
 gradle = "app/build.gradle.kts"
 edit(gradle, "versionCode = 343", "versionCode = 344")
