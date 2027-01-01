@@ -16,7 +16,7 @@ edit(models, 'settings.isElectromagneticInterferenceScenario() -> "VVI"',
 
 adapters = "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
 edit(adapters, '"Стимуляция с интерференцией (oversensing)", "Стимуляция с pacemaker-mediated tachycardia (PMT)"',
-     '"Стимуляция с интерференцией (oversensing)", "Стимуляция с inappropriate inhibition", "Стимуляция с pacemaker-mediated tachycardia (PMT)')
+     '"Стимуляция с интерференцией (oversensing)", "Стимуляция с inappropriate inhibition", "Стимуляция с pacemaker-mediated tachycardia (PMT)")
 
 wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 edit(wave, 'val pacingEmi = independentPacing && s.isElectromagneticInterferenceScenario()',
