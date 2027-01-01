@@ -61,6 +61,10 @@ jobs:
           old = '    val pacedRepolarizationFactor = if (ventricularPacingWasRequired && ventricularOutputAdequate) {'
           new = '    val pacedRepolarizationFactor = if (!pacingPseudofusion && ventricularPacingWasRequired && ventricularOutputAdequate) {'
           assert old in s
+          old = '    val ventricularPacingSpike = if ((((ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed) && !(ventricularDemandOutput && ventricularIntrinsicSensed)) || (pacingFault && pacingPulsePresent)) gaussian(faultSpikeCenter, 0.0022f, VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE)) else 0f'
+          new = '    val ventricularPacingSpike = if ((((ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed) && (!(ventricularDemandOutput && ventricularIntrinsicSensed) || pacingPseudofusion)) || (pacingFault && pacingPulsePresent)) gaussian(faultSpikeCenter, 0.0022f, VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE)) else 0f'
+          assert old in s
+          s = s.replace(old, new, 1)
           waveform.write_text(s.replace(old, new, 1))
 
           test = root / "app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
