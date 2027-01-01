@@ -54,7 +54,7 @@ method = """    @Test
         val timing = pmtReentryTiming(avDelayMs = 150f, pvarpMs = 250f)!!
         assertEquals(450f, timing.cycleLengthMs, 0.001f)
         assertEquals(133.33333f, timing.rateBpm, 0.01f)
-        assertFalse("Retrograde P should be trackable when VA exceeds PVARP", timing.retrogradePBlockedByPvarp)
+        assertTrue("Retrograde P should be trackable when VA exceeds PVARP", !timing.retrogradePBlockedByPvarp)
         val pTime = timing.retrogradeAtrialPhase * timing.cycleLengthMs
         val nextVTime = pTime + timing.avDelayMs
         assertEquals(timing.ventricularQrsPhase * timing.cycleLengthMs, nextVTime, 0.01f)
