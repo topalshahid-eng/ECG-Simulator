@@ -108,6 +108,7 @@ jobs:
               }
 
           '''
+          addition = addition.replace('scenarioPacing = "", pacingMode = "DDD"', 'scenarioPacing = "", pacingMode = "VVI"')
           test.write_text(s.replace(marker, addition + marker, 1))
           (root / "RELEASE_NOTES_1.1.225.md").write_text("""# ECG Simulator 1.1.225 — Pseudofusion pacing
 
