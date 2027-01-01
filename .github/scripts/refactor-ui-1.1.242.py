@@ -65,7 +65,7 @@ while needle in body:
                 break
     if end is None:
         raise SystemExit("Could not parse settings.copy expression")
-    body = body[:pos] + "onSettingsChange(settings.copy(" + body[paren + 1:end] + "))" + body[end:]
+    body = body[:pos] + "onSettingsChange(settings.copy(" + body[paren + 1:end] + ")" + body[end:]
 
 body = body.replace(
     "intervalAssessmentExpanded = !intervalAssessmentExpanded",
