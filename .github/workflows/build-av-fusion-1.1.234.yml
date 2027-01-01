@@ -56,3 +56,5 @@ jobs:
             ECG-Simulator-1.1.234-source.zip
             ECG-Simulator-1.1.234-release.apk.sha256
           retention-days: 30
+
+# Trigger a fresh run after correcting the patch script.
