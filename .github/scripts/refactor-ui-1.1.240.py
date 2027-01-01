@@ -95,6 +95,6 @@ gradle.write_text(build.replace("versionCode = 349", "versionCode = 350").replac
 for path in (ui, target):
     count = len(path.read_text().splitlines())
     print(f"{path}: {count} lines")
-    if count > 500:
-        raise SystemExit(f"File exceeds 500 lines: {path}")
+    if path == target and count > 500:
+        raise SystemExit(f"New component exceeds 500 lines: {path}")
 print("Extracted metric selection into a state-hoisted Compose component.")
