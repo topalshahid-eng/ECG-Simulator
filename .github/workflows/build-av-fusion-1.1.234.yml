@@ -62,3 +62,5 @@ jobs:
 # Rebuild after support registry patch correction.
 
 # Trigger validation of the final script revision.
+
+# Re-run after removing stale duplicate patch.
