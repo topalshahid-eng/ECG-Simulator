@@ -27,10 +27,6 @@ wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 rep(wave,
     'val pacingInappropriateTriggering = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate triggering"',
     'val pacingInappropriateTriggering = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate triggering"\n    // Fusion occurs when an intrinsic ventricular activation coincides with a scheduled pacing output.\n    val pacingFusion = independentPacing && s.scenarioPacing == "Стимуляция с синтезом (fusion)"')
-# Fusion is a competing activation, not a device fault: keep intrinsic sensing active.
-rep(wave,
-    'pacingLeadFracture || pacingInappropriateInhibition || pacingInappropriateTriggering || pacingFusion',
-    'pacingLeadFracture || pacingInappropriateInhibition || pacingInappropriateTriggering')
 rep(wave,
     'val inappropriateTriggeringEvent = pacingInappropriateTriggering && Math.floorMod(beatNo, 3) == 1',
     'val inappropriateTriggeringEvent = pacingInappropriateTriggering && Math.floorMod(beatNo, 3) == 1\n    // Deterministic intermittent fusion beat for reproducible teaching and tests.\n    val pacingFusionEvent = pacingFusion && Math.floorMod(beatNo, 3) == 1')
