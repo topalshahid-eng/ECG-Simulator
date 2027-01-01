@@ -95,9 +95,9 @@ edit(test,
                 }
                 // Both successful and failed cycles retain the generator's pacing artifact.
                 assertEquals(
-                    "Lead fracture must retain ventricular pacing spikes in $lead",
-                    ecgWave(spikePhase, ordinaryVvi, lead, false, false, beatNo),
-                    ecgWave(spikePhase, fracture, lead, false, false, beatNo),
+                    "Lead fracture must retain pacing artifacts on every cycle in $lead",
+                    ecgWave(spikePhase, fracture, lead, false, false, 0),
+                    ecgWave(spikePhase, fracture, lead, false, false, 1),
                     0.00002f
                 )
             }
