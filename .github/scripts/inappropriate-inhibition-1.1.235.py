@@ -16,25 +16,32 @@ edit(models, 'settings.isElectromagneticInterferenceScenario() -> "VVI"',
 
 adapters = "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
 edit(adapters, '"Стимуляция с интерференцией (oversensing)", "Стимуляция с pacemaker-mediated tachycardia (PMT)"',
-     '"Стимуляция с интерференцией (oversensing)", "Стимуляция с inappropriate inhibition", "Стимуляция с pacemaker-mediated tachycardia (PMT)")
+     '"Стимуляция с интерференцией (oversensing)", "Стимуляция с inappropriate inhibition", "Стимуляция с pacemaker-mediated tachycardia (PMT)"')
 
 wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 edit(wave, 'val pacingEmi = independentPacing && s.isElectromagneticInterferenceScenario()',
-     'val pacingEmi = independentPacing && s.isElectromagneticInterferenceScenario()\n    // Inappropriate inhibition is a false-sensed event without an EMI artifact.\n    val pacingInappropriateInhibition = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate inhibition"')
+     """val pacingEmi = independentPacing && s.isElectromagneticInterferenceScenario()
+    // Inappropriate inhibition is a false-sensed event without an EMI artifact.
+    val pacingInappropriateInhibition = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate inhibition" """.rstrip())
 edit(wave, 'val pacingFault = pacingNonCapture || pacingOutputFailure || pacingUndersensing || pacingOversensing || pacingLeadFracture',
      'val pacingFault = pacingNonCapture || pacingOutputFailure || pacingUndersensing || pacingOversensing || pacingLeadFracture || pacingInappropriateInhibition')
 edit(wave, 'val emiInhibits = pacingEmi && Math.floorMod(beatNo, 4) == 2',
-     'val emiInhibits = pacingEmi && Math.floorMod(beatNo, 4) == 2\n    val inappropriateInhibitionEvent = pacingInappropriateInhibition && Math.floorMod(beatNo, 3) == 1')
-edit(wave, 'val pacingPulsePresent = when {\n        pacingEmi -> !emiInhibits',
-     'val pacingPulsePresent = when {\n        pacingInappropriateInhibition -> !inappropriateInhibitionEvent\n        pacingEmi -> !emiInhibits')
-edit(wave, '!(pacingEmi && emiInhibits) &&\n        !(pacingOversensing',
-     '!(pacingEmi && emiInhibits) && !(pacingInappropriateInhibition && inappropriateInhibitionEvent) &&\n        !(pacingOversensing')
+     """val emiInhibits = pacingEmi && Math.floorMod(beatNo, 4) == 2
+    val inappropriateInhibitionEvent = pacingInappropriateInhibition && Math.floorMod(beatNo, 3) == 1""")
+edit(wave, """val pacingPulsePresent = when {
+        pacingEmi -> !emiInhibits""",
+     """val pacingPulsePresent = when {
+        pacingInappropriateInhibition -> !inappropriateInhibitionEvent
+        pacingEmi -> !emiInhibits""")
+edit(wave, """!(pacingEmi && emiInhibits) &&
+        !(pacingOversensing""",
+     """!(pacingEmi && emiInhibits) && !(pacingInappropriateInhibition && inappropriateInhibitionEvent) &&
+        !(pacingOversensing""")
 edit(wave, 'ventricularPacingAllowed && !(ventricularDemandOutput && ventricularIntrinsicSensed) && !insulationNoiseInhibits) ||',
      'ventricularPacingAllowed && !(ventricularDemandOutput && ventricularIntrinsicSensed) && !insulationNoiseInhibits && !emiInhibits && !inappropriateInhibitionEvent) ||')
 
 picker = "app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
-edit(picker, '            "Стимуляция с синтезом (fusion)",\n', '')
-# The test file's not-yet-modeled list now contains only Twiddler.
+edit(picker, '            "Стимуляция с синтезом (fusion)",' + chr(10), '')
 test = ROOT / "app/src/test/java/com/example/ecgsimulator/InappropriatePacingInhibitionTest.kt"
 test.write_text("""package com.example.ecgsimulator
 
