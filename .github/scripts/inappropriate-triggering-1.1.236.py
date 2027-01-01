@@ -71,7 +71,7 @@ class InappropriatePacingTriggeringTest {
             val quiet = ecgWave(spikePhase, settings, lead, false, false, 0) -
                 ecgWave(spikePhase, intrinsic, lead, false, false, 0)
             assertTrue("False sensing should trigger an extra pacing spike in $lead", triggered > 0.2f)
-            assertTrue("No inappropriate output is expected on the other cycles in $lead", kotlin.math.abs(quiet) < triggered)
+            assertTrue("False-sensed trigger must add a larger transient than an ordinary paced cycle in $lead", triggered > kotlin.math.abs(quiet) + 0.2f)
             for (beat in 0..5) for (phase in listOf(0f, 0.18f, 0.34f, 0.50f, 0.53f, 0.60f, 0.72f, 0.96f)) {
                 assertTrue("Non-finite triggering waveform in $lead", ecgWave(phase, settings, lead, false, false, beat).isFinite())
             }
