@@ -55,7 +55,7 @@ body = """    @Test
         assertTrue("Twiddler is distinct from insulation failure", !settings.isInsulationFailureScenario())
     }
 
-`;
+"""
 edit(test, '    @Test\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes()', body + '    @Test\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes()')
 const gradle="app/build.gradle.kts";
 edit(gradle,"versionCode = 342","versionCode = 343");
