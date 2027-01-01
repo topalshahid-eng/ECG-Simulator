@@ -13,7 +13,7 @@ edit(models, '"Нарушение изоляции электрода (insulatio
 edit(models, 'settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> "VVI"', 'settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() || settings.isBatteryDepletionScenario() -> "VVI"')
 
 timing="app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
-edit(timing, 'internal fun EcgSettings.isInsulationFailureScenario(): Boolean =\\n    hasIndependentPacingSelection(this) && scenarioPacing == "Нарушение изоляции электрода (insulation failure)"', '''internal fun EcgSettings.isInsulationFailureScenario(): Boolean =
+edit(timing, 'internal fun EcgSettings.isInsulationFailureScenario(): Boolean =\n    hasIndependentPacingSelection(this) && scenarioPacing == "Нарушение изоляции электрода (insulation failure)"', '''internal fun EcgSettings.isInsulationFailureScenario(): Boolean =
     hasIndependentPacingSelection(this) && scenarioPacing == "Нарушение изоляции электрода (insulation failure)"
 
 internal fun EcgSettings.isBatteryDepletionScenario(): Boolean =
@@ -21,7 +21,7 @@ internal fun EcgSettings.isBatteryDepletionScenario(): Boolean =
 
 adapters="app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
 edit(adapters, '"Повреждение электрода (lead fracture)", "Нарушение изоляции электрода (insulation failure)"', '"Повреждение электрода (lead fracture)", "Нарушение изоляции электрода (insulation failure)", "Истощение батареи (battery depletion)"')
-edit(adapters, 'settings.isPmtScenario() || settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> settings.pacingRate', 'settings.isPmtScenario() || settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> settings.pacingRate\\n    settings.isBatteryDepletionScenario() -> settings.pacingRate.coerceAtMost(65f)', 2)
+edit(adapters, 'settings.isPmtScenario() || settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> settings.pacingRate', 'settings.isPmtScenario() || settings.isPacemakerSyndromeScenario() || settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> settings.pacingRate\n    settings.isBatteryDepletionScenario() -> settings.pacingRate.coerceAtMost(65f)', 2)
 
 wave="app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 edit(wave, 'val pacingInsulationFailure = independentPacing && s.isInsulationFailureScenario()', '''val pacingInsulationFailure = independentPacing && s.isInsulationFailureScenario()
@@ -33,7 +33,7 @@ edit(wave, 'val ventricularOutputAdequate = s.ventricularOutputAmplitude >= 1.0f
 edit(wave, 'VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE)', 'VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE) * batteryOutputScale')
 
 test="app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
-edit(test, '    @Test\\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes() {', '''    @Test
+edit(test, '    @Test\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes() {', '''    @Test
     fun batteryDepletionUsesReducedVviOutputAndEriRate() {
         val settings = EcgSettings(
             rhythm = EcgRhythmKeys.SINUS, pacingMode = "DDD", pacingRate = 70f,
