@@ -34,8 +34,8 @@ rep(wave,
     'val inappropriateTriggeringEvent = pacingInappropriateTriggering && Math.floorMod(beatNo, 3) == 1',
     'val inappropriateTriggeringEvent = pacingInappropriateTriggering && Math.floorMod(beatNo, 3) == 1\n    // Deterministic intermittent fusion beat for reproducible teaching and tests.\n    val pacingFusionEvent = pacingFusion && Math.floorMod(beatNo, 3) == 1')
 rep(wave,
-    'pacingInappropriateTriggering -> inappropriateTriggeringEvent\n        pacingEmi',
-    'pacingInappropriateTriggering -> inappropriateTriggeringEvent\n        pacingFusion -> pacingFusionEvent\n        pacingEmi')
+    'pacingInappropriateTriggering -> inappropriateTriggeringEvent\n        pacingEmi ->',
+    'pacingInappropriateTriggering -> inappropriateTriggeringEvent\n        pacingFusion -> pacingFusionEvent\n        pacingEmi ->')
 rep(wave,
     '(!pacingInappropriateTriggering || inappropriateTriggeringEvent) && ventricularOutputAdequate',
     '(!pacingInappropriateTriggering || inappropriateTriggeringEvent) && (!pacingFusion || pacingFusionEvent) && ventricularOutputAdequate')
