@@ -83,3 +83,5 @@ gradle = "app/build.gradle.kts"
 rep(gradle, "versionCode = 345", "versionCode = 346")
 rep(gradle, 'versionName = "1.1.235"', 'versionName = "1.1.236"')
 print("Applied 1.1.236 inappropriate-triggering model and regression test")
+
+# Re-run 1.1.236 CI against the corrected regression assertion.
