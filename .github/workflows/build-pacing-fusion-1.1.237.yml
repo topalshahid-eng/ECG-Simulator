@@ -1,5 +1,5 @@
 name: ECG Simulator 1.1.237 Pacing Fusion
-# Re-run after correcting intermittent pacing-pulse gating.
+# Build fusion with event-only ventricular pacing and intrinsic QRS preservation.
 on:
   push:
     branches: [main]
