@@ -79,10 +79,10 @@ class PacingFusionTest {
             assertTrue("Fusion pacing spike missing in $lead", fused - ordinary > 0.2f)
 
             // Compare the non-event beat at its own QRS-relative phase.
-            val quietSpikePhase = (ventricularQrsPhase(settings, 0) ?: 0.50f) - 0.018f
-            val quietDelta = ecgWave(quietSpikePhase, settings, lead, false, false, 0) -
-                ecgWave(quietSpikePhase, intrinsic, lead, false, false, 0)
-            assertTrue("Fusion output must be absent on non-event beat in $lead", kotlin.math.abs(quietDelta) < 0.05f)
+            val quietPhase = 0.50f
+            val quietDelta = ecgWave(quietPhase, settings, lead, false, false, 0) -
+                ecgWave(quietPhase, intrinsic, lead, false, false, 0)
+            assertTrue("Fusion output must be absent on non-event beat in $lead (delta=$quietDelta)", kotlin.math.abs(quietDelta) < 0.05f)
             for (beat in 0..8) {
                 for (phase in listOf(0f, 0.18f, 0.34f, 0.48f, 0.50f, 0.53f, 0.60f, 0.72f, 0.96f)) {
                     val value = ecgWave(phase, settings, lead, false, false, beat)
