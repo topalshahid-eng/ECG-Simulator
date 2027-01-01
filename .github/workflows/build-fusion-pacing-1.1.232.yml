@@ -37,7 +37,7 @@ jobs:
         run: |
           cd source-project
           if ! ./gradlew testDebugUnitTest assembleRelease --no-daemon; then
-            find app/build/test-results/testDebugUnitTest -maxdepth 1 -name 'TEST-*.xml' -print -exec cat {} \\;
+            python3 -c 'import glob; [print(open(f).read()) for f in glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")]'
             exit 1
           fi
       - name: Verify package, version, tests and checksum
