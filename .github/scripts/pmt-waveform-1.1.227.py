@@ -92,6 +92,11 @@ replace("app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt",
 '''        avnrt || avrt || junctionalRhythm -> retrogradePolarity''',
 '''        avnrt || avrt || junctionalRhythm || s.isPmtScenario() -> retrogradePolarity''')
 
+replace("app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt",
+'''            "Стимуляция с синтезом (fusion)",
+            "Стимуляция с pacemaker-mediated tachycardia (PMT)", "Повреждение электрода (lead fracture)"''',
+'''            "Стимуляция с синтезом (fusion)", "Повреждение электрода (lead fracture)"''')
+
 test_path = root / "app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
 test = test_path.read_text(encoding="utf-8")
 marker = '''    @Test
