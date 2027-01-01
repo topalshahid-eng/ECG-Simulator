@@ -36,7 +36,10 @@ jobs:
       - name: Run tests and build Release APK
         run: |
           cd source-project
-          ./gradlew testDebugUnitTest assembleRelease --no-daemon || { find app/build/test-results/testDebugUnitTest -name "TEST-*.xml" -maxdepth 1 -print -exec cat {} \\; ; exit 1; }
+          if ! ./gradlew testDebugUnitTest assembleRelease --no-daemon; then
+            find app/build/test-results/testDebugUnitTest -maxdepth 1 -name 'TEST-*.xml' -print -exec cat {} \;
+            exit 1
+          fi
       - name: Verify package, version, tests and checksum
         run: |
           APK="source-project/app/build/outputs/apk/release/app-release.apk"
