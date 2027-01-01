@@ -8,12 +8,10 @@ def edit(rel, old, new, count=1):
         raise SystemExit(f"{rel}: expected {count} matches, found {n}: {old[:120]!r}")
     p.write_text(s.replace(old, new))
 
-models = "app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
-edit(models, '"AV-диссоциация с захватом (capture beats)")', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
-
 adapters = "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
-edit(adapters, '"AV-диссоциация с захватом (capture beats)"\n        )', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)"\n        )')
-edit(adapters, '"AV-диссоциация с захватом (capture beats)")', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
+edit(adapters, '"AV-диссоциация с захватом (capture beats)"', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)"', 2)
+edit(adapters, 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)")',
+     'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 
 timing = "app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
 anchor = '''internal fun avDissociationCaptureQrsPhase(settings: EcgSettings, beatNo: Int): Float? {
@@ -61,8 +59,6 @@ val fusionEscapeQrs = gaussian(qrsCenter - 0.020f, qrsWidth * 1.35f, -0.12f * es
     gaussian(qrsCenter + 0.032f, qrsWidth * 1.55f, -0.26f * escapePolarity)
 val fusionWeight = 0.42f * avFusionBlend
 val qrs = ((primaryQrs * (1f - fusionWeight)) + (fusionEscapeQrs * fusionWeight) + tachyBradySecondQrs) * blockEffect * sinusQrsContribution''')
-# The complete AV block detector and typed adapter must recognize the new distinct option.
-edit(adapters, '"AV-диссоциация с захватом (capture beats)")', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 edit(adapters, 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)")',
      'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 # Version bump
