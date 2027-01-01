@@ -32,6 +32,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private var sync = 0L
     private var commandIssue = 0L
     private var swapBuffers = 0L
+    private var animation = 0L
+    private var inputHandling = 0L
+    private var gpu = 0L
     private var max = 0L
     private var missed = 0
     private var missedTwice = 0
@@ -46,6 +49,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
         val syncFrame = metrics.getMetric(FrameMetrics.SYNC_DURATION).coerceAtLeast(0L)
         val commandFrame = metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION).coerceAtLeast(0L)
         val swapFrame = metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION).coerceAtLeast(0L)
+        val animationFrame = metrics.getMetric(FrameMetrics.ANIMATION_DURATION).coerceAtLeast(0L)
+        val inputFrame = metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION).coerceAtLeast(0L)
+        val gpuFrame = metrics.getMetric(FrameMetrics.GPU_DURATION).coerceAtLeast(0L)
         val deadline = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L } ?: 16_666_667L
         val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
         synchronized(lock) {
@@ -58,6 +64,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 sync += syncFrame
                 commandIssue += commandFrame
                 swapBuffers += swapFrame
+                animation += animationFrame
+                inputHandling += inputFrame
+                gpu += gpuFrame
                 if (frame > max) max = frame
                 if (frame > deadline) missed++
                 if (frame > deadline * 2L) missedTwice++
@@ -96,6 +105,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             val avgSync = if (count > 0) sync / count else 0L
             val avgCommand = if (count > 0) commandIssue / count else 0L
             val avgSwap = if (count > 0) swapBuffers / count else 0L
+            val avgAnimation = if (count > 0) animation / count else 0L
+            val avgInput = if (count > 0) inputHandling / count else 0L
+            val avgGpu = if (count > 0) gpu / count else 0L
             buildString {
                 appendLine("Окно измерения: первые 12 секунд после запуска")
                 appendLine("Кадров получено: " + count)
@@ -110,6 +122,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 appendLine("Среднее sync: " + ms(avgSync) + " мс")
                 appendLine("Среднее command issue: " + ms(avgCommand) + " мс")
                 appendLine("Среднее swap buffers: " + ms(avgSwap) + " мс")
+                appendLine("Среднее animation: " + ms(avgAnimation) + " мс")
+                appendLine("Среднее input handling: " + ms(avgInput) + " мс")
+                appendLine("Среднее GPU duration: " + ms(avgGpu) + " мс")
                 appendLine("Пропущено callback-отчётов Android: " + dropped)
                 appendLine()
                 append("Сделайте снимок этого окна и пришлите его для сравнения запусков.")
