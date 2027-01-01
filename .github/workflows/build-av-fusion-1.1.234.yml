@@ -60,3 +60,5 @@ jobs:
 # Trigger a fresh run after correcting the patch script.
 
 # Rebuild after support registry patch correction.
+
+# Trigger validation of the final script revision.
