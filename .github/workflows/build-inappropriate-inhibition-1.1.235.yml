@@ -60,3 +60,5 @@ jobs:
 # Re-run after syntax correction.
 
 # Trigger rebuilt patch script.
+
+# Trigger updated pulse comparison assertion.
