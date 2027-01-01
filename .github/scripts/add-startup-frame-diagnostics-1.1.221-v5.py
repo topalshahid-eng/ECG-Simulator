@@ -34,6 +34,8 @@ internal object StartupRenderMetrics {
     private val bucketFallbackSamples = LongArray(6)
     private val bucketAllSamples = LongArray(6)
 
+    fun threadCpuTimeNanos(): Long = try { Debug.threadCpuTimeNanos() } catch (_: RuntimeException) { -1L }
+
     fun reset(startedAtNs: Long) = synchronized(lock) {
         epochNs = startedAtNs
         canvasDraws = 0L; canvasWallTotalNs = 0L; canvasWallMaxNs = 0L
@@ -136,12 +138,12 @@ if "StartupRenderMetrics.recordProfileBuild" not in s:
     s = s.replace(
         "                    val built = profileBuilderForTest?.invoke(beatNo) ?: buildProfile(beatNo)\n                    // A running task",
         """                    val buildStartedNs = System.nanoTime()
-                    val buildCpuStartedNs = Debug.threadCpuTimeNanos()
+                    val buildCpuStartedNs = StartupRenderMetrics.threadCpuTimeNanos()
                     val built = profileBuilderForTest?.invoke(beatNo) ?: buildProfile(beatNo)
                     StartupRenderMetrics.recordProfileBuild(
                         buildStartedNs - scheduledAtNs,
                         System.nanoTime() - buildStartedNs,
-                        (Debug.threadCpuTimeNanos() - buildCpuStartedNs).coerceAtLeast(0L)
+                        (StartupRenderMetrics.threadCpuTimeNanos() - buildCpuStartedNs).takeIf { buildCpuStartedNs >= 0L && it >= 0L } ?: 0L
                     )
                     // A running task""", 1
     )
@@ -156,7 +158,7 @@ if "StartupRenderMetrics.recordCanvasDraw" not in s:
         "    Canvas(cachedGridModifier) {\n        waveformFrameSampler.beginFrame()",
         """    Canvas(cachedGridModifier) {
         val renderWallStartNs = System.nanoTime()
-        val renderCpuStartNs = Debug.threadCpuTimeNanos()
+        val renderCpuStartNs = StartupRenderMetrics.threadCpuTimeNanos()
         waveformFrameSampler.beginFrame()""", 1
     )
     old = """            labelTop + 11.5.dp.toPx(),
@@ -169,7 +171,7 @@ if "StartupRenderMetrics.recordCanvasDraw" not in s:
         )
         StartupRenderMetrics.recordCanvasDraw(
             System.nanoTime() - renderWallStartNs,
-            (Debug.threadCpuTimeNanos() - renderCpuStartNs).coerceAtLeast(0L),
+            (StartupRenderMetrics.threadCpuTimeNanos() - renderCpuStartNs).takeIf { renderCpuStartNs >= 0L && it >= 0L } ?: 0L,
             sampleCount.toLong() + 1L,
             waveformFrameSampler.fallbackSampleCountInFrame,
             waveformFrameSampler.cachedSampleCountInFrame
