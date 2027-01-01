@@ -22,7 +22,8 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("EcgFrameMetrics").apply { start() }
     private val callback = Handler(worker.looper)
-    private val started = SystemClock.elapsedRealtimeNanos()
+    // FrameMetrics timestamps are CLOCK_MONOTONIC; use System.nanoTime() for the same time base.
+    private val started = System.nanoTime()
     private val lock = Any()
     private val samples = LongArray(2048)
     private val bucketCounts = IntArray(6)
@@ -33,6 +34,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private val bucketUnknowns = LongArray(6)
     private val bucketSwaps = LongArray(6)
     private val bucketMax = LongArray(6)
+    private val callbackAges = LongArray(2048)
+    private val bucketCallbackAgeTotals = LongArray(6)
+    private val bucketCallbackAgeMax = LongArray(6)
+    private val bucketCallbackAgeSamples = Array(6) { LongArray(512) }
     private val bucketMissed = IntArray(6)
     private val bucketSamples = Array(6) { LongArray(512) }
     private var count = 0
@@ -50,10 +55,18 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private var missed = 0
     private var missedTwice = 0
     private var dropped = 0L
+    private var callbackAgeTotal = 0L
+    private var callbackAgeMax = 0L
+    private var callbackAgeCount = 0
+    private var negativeClockDeltas = 0
+    private var firstIntendedSinceStartMs = -1.0
     private var firstFrameMs = -1.0
     private var stopped = false
 
     private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, droppedSinceLast ->
+        val intendedVsyncNs = metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
+        val callbackReceivedNs = System.nanoTime()
+        val callbackAgeNs = if (intendedVsyncNs > 0L) callbackReceivedNs - intendedVsyncNs else -1L
         val frame = metrics.getMetric(FrameMetrics.TOTAL_DURATION).coerceAtLeast(0L)
         val drawFrame = metrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)
         val layoutFrame = metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L)
@@ -65,13 +78,35 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
         val gpuFrame = metrics.getMetric(FrameMetrics.GPU_DURATION).coerceAtLeast(0L)
         val unknownFrame = metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION).coerceAtLeast(0L)
         val deadline = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L } ?: 16_666_667L
-        val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+        val elapsed = (callbackReceivedNs - started) / 1_000_000.0
         synchronized(lock) {
             if (!stopped) {
                 if (firstFrameMs < 0.0) firstFrameMs = elapsed
                 if (count < samples.size) samples[count++] = frame
-                val bucket = (elapsed / 2_000.0).toInt().coerceIn(0, 5)
-                if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
+                if (intendedVsyncNs > 0L) {
+                    val frameElapsedNs = intendedVsyncNs - started
+                    if (firstIntendedSinceStartMs < 0.0) firstIntendedSinceStartMs = frameElapsedNs / 1_000_000.0
+                    val bucket = (frameElapsedNs / 2_000_000_000L).toInt().coerceIn(0, 5)
+                    if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
+                    if (callbackAgeNs >= 0L) {
+                        bucketCallbackAgeTotals[bucket] += callbackAgeNs
+                        if (bucketCallbackAgeSamples[bucket].size > 0 && bucketCounts[bucket] <= bucketCallbackAgeSamples[bucket].size) {
+                            bucketCallbackAgeSamples[bucket][bucketCounts[bucket] - 1] = callbackAgeNs
+                        }
+                        if (callbackAgeNs > bucketCallbackAgeMax[bucket]) bucketCallbackAgeMax[bucket] = callbackAgeNs
+                    } else {
+                        negativeClockDeltas++
+                    }
+                } else {
+                    // Older API/device fallback: keep the frame, but do not mislabel callback time as VSYNC time.
+                    val bucket = (elapsed / 2_000.0).toInt().coerceIn(0, 5)
+                    if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
+                }
+                if (callbackAgeNs >= 0L && callbackAgeCount < callbackAges.size) {
+                    callbackAges[callbackAgeCount++] = callbackAgeNs
+                    callbackAgeTotal += callbackAgeNs
+                    if (callbackAgeNs > callbackAgeMax) callbackAgeMax = callbackAgeNs
+                }
                 bucketTotals[bucket] += frame
                 bucketCommands[bucket] += commandFrame
                 bucketGpus[bucket] += gpuFrame
@@ -120,6 +155,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             val sorted = samples.copyOf(count)
             sorted.sort()
             val p95 = if (count > 0) sorted[((count * 95 + 99) / 100 - 1).coerceIn(0, count - 1)] else 0L
+            val sortedCallbackAges = callbackAges.copyOf(callbackAgeCount)
+            sortedCallbackAges.sort()
+            val callbackAgeP95 = if (callbackAgeCount > 0) sortedCallbackAges[((callbackAgeCount * 95 + 99) / 100 - 1).coerceIn(0, callbackAgeCount - 1)] else 0L
             fun ms(value: Long) = String.format(Locale.US, "%.1f", value / 1_000_000.0)
             val avg = if (count > 0) total / count else 0L
             val avgDraw = if (count > 0) draw / count else 0L
@@ -134,7 +172,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             buildString {
                 appendLine("Окно измерения: первые 12 секунд после запуска")
                 appendLine("Кадров получено: " + count)
-                appendLine("До первого кадра (приблизительно): " + if (firstFrameMs >= 0) String.format(Locale.US, "%.1f мс", firstFrameMs) else "нет данных")
+                appendLine("До получения первого callback: " + if (firstFrameMs >= 0) String.format(Locale.US, "%.1f мс", firstFrameMs) else "нет данных")
+                appendLine("Первый intended VSYNC относительно старта: " + if (firstIntendedSinceStartMs >= 0) String.format(Locale.US, "%.1f мс", firstIntendedSinceStartMs) else "нет данных")
+                appendLine("Возраст отчёта при callback (intended VSYNC → callback): среднее=" + if (callbackAgeCount > 0) ms(callbackAgeTotal / callbackAgeCount) else "нет данных" + " мс, P95=" + ms(callbackAgeP95) + " мс, max=" + ms(callbackAgeMax) + " мс")
+                appendLine("Отрицательных разниц часов (проверка clock basis): " + negativeClockDeltas)
                 appendLine("Среднее время кадра: " + ms(avg) + " мс")
                 appendLine("95-й процентиль кадра: " + ms(p95) + " мс")
                 appendLine("Самый долгий кадр: " + ms(max) + " мс")
@@ -150,11 +191,16 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 appendLine("Среднее GPU duration: " + ms(avgGpu) + " мс")
                 appendLine("Среднее unknown delay: " + ms(avgUnknown) + " мс")
                 appendLine()
-                appendLine("Разбивка по первым 2-секундным интервалам (по времени получения отчёта):")
+                appendLine("Разбивка по 2-секундным интервалам от старта (по INTENDED_VSYNC_TIMESTAMP):")
                 for (i in 0 until 6) {
                     val n = bucketCounts[i]
                     val bucketSorted = bucketSamples[i].copyOf(n)
                     bucketSorted.sort()
+                    val callbackAgeN = minOf(n, callbackAgeCount)
+                    val bucketCallbackSorted = bucketCallbackAgeSamples[i].copyOf(callbackAgeN)
+                    bucketCallbackSorted.sort()
+                    val bucketCallbackP95 = if (callbackAgeN > 0) bucketCallbackSorted[((callbackAgeN * 95 + 99) / 100 - 1).coerceIn(0, callbackAgeN - 1)] else 0L
+                    val bucketCallbackAvg = if (n > 0) bucketCallbackAgeTotals[i] / n else 0L
                     val bucketP95 = if (n > 0) bucketSorted[((n * 95 + 99) / 100 - 1).coerceIn(0, n - 1)] else 0L
                     val bucketAvg = if (n > 0) bucketTotals[i] / n else 0L
                     val bucketCommandAvg = if (n > 0) bucketCommands[i] / n else 0L
@@ -162,7 +208,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     val bucketDrawAvg = if (n > 0) bucketDraws[i] / n else 0L
                     val bucketUnknownAvg = if (n > 0) bucketUnknowns[i] / n else 0L
                     val bucketSwapAvg = if (n > 0) bucketSwaps[i] / n else 0L
-                    appendLine("${i * 2}-${i * 2 + 2} с: кадров=$n, среднее=${ms(bucketAvg)} мс, P95=${ms(bucketP95)} мс, max=${ms(bucketMax[i])} мс, draw=${ms(bucketDrawAvg)} мс, unknown=${ms(bucketUnknownAvg)} мс, command=${ms(bucketCommandAvg)} мс, GPU=${ms(bucketGpuAvg)} мс, swap=${ms(bucketSwapAvg)} мс, >deadline=${bucketMissed[i]}")
+                    appendLine("${i * 2}-${i * 2 + 2} с: кадров=$n, среднее=${ms(bucketAvg)} мс, P95=${ms(bucketP95)} мс, max=${ms(bucketMax[i])} мс, draw=${ms(bucketDrawAvg)} мс, unknown=${ms(bucketUnknownAvg)} мс, command=${ms(bucketCommandAvg)} мс, GPU=${ms(bucketGpuAvg)} мс, swap=${ms(bucketSwapAvg)} мс, callback-age avg=${ms(bucketCallbackAvg)} мс, P95=${ms(bucketCallbackP95)} мс, max=${ms(bucketCallbackAgeMax[i])} мс, >deadline=${bucketMissed[i]}")
                 }
                 appendLine("Пропущено callback-отчётов Android: " + dropped)
                 appendLine()
