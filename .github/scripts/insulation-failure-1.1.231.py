@@ -38,9 +38,9 @@ edit(wave, 'ventricularPacingAllowed && !(ventricularDemandOutput && ventricular
 edit(wave, 'val ventricularIntrinsicSensed = s.ventricularSensitivity <= 2.5f && !pacingFault && !pacingPmt', 'val ventricularIntrinsicSensed = s.ventricularSensitivity <= 2.5f && !pacingFault && !pacingPmt && !pacingInsulationFailure')
 edit(wave, 'val osbornWave = if (hypothermia) gaussian(qrsCenter + 0.055f, 0.012f, osbornAmplitude) else 0f\n    return atrial +', '''val osbornWave = if (hypothermia) gaussian(qrsCenter + 0.055f, 0.012f, osbornAmplitude) else 0f
     // Intermittent deterministic high-frequency lead-noise burst.
-    val insulationNoise = if (pacingInsulationFailure && Math.floorMod(beatNo, 3) == 1 && phase in 0.30f..0.46f) {
+    val insulationNoise = if (pacingInsulationFailure && Math.floorMod(beatNo, 3) == 1 && p in 0.30f..0.46f) {
         val leadScale = if (lead == "II" || lead == "V1" || lead == "V2") 1.0f else 0.65f
-        leadScale * (0.20f * sin((phase - 0.30f) * 520f) + 0.10f * sin((phase - 0.30f) * 910f))
+        leadScale * (0.20f * sin((p - 0.30f) * 520f) + 0.10f * sin((p - 0.30f) * 910f))
     } else 0f
     return atrial + insulationNoise +''')
 
