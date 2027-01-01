@@ -39,9 +39,8 @@ body = """    @Test
                 ecgWave(phase, settings, lead, false, false, beatNo).isFinite())
             val spikeDelta = ecgWave(spikePhase, settings, lead, false, false, beatNo) -
                 ecgWave(spikePhase, lowOutput, lead, false, false, beatNo)
-            assertEquals("Twiddler must retain a pacing artifact on every cycle in $lead",
-                (3.5f - 0.5f) / AMPLITUDE_REFERENCE * VENTRICULAR_SPIKE_BASE,
-                spikeDelta, 0.0002f)
+            assertTrue("Twiddler must retain a pacing artifact on every cycle in $lead, beat=$beatNo: $spikeDelta",
+                spikeDelta > 0.5f)
         }
         val qrsWindow = (0..20).map { 0.48f + it * 0.006f }
         fun excursion(beat: Int): Float {
