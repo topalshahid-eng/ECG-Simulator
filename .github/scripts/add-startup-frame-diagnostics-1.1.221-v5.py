@@ -7,7 +7,7 @@ base = root / "app/src/main/java/com/example/ecgsimulator"
 metrics = base / "StartupFrameDiagnostics.kt"
 s = metrics.read_text(encoding="utf-8")
 if "import android.os.Debug" not in s:
-    s = s.replace("package com.example.ecgsimulator\\n", "package com.example.ecgsimulator\\n\\nimport android.os.Debug", 1)
+    s = s.replace("package com.example.ecgsimulator\n", "package com.example.ecgsimulator\n\nimport android.os.Debug", 1)
 if "internal object StartupRenderMetrics" not in s:
     s += r"""
 
