@@ -51,7 +51,7 @@ body = """    @Test
             return (values.maxOrNull() ?: 0f) - (values.minOrNull() ?: 0f)
         }
         val failedCapture = excursion(2)
-        assertTrue("Twiddler intermittent loss of capture must reduce QRS excursion",
+        assertTrue("Twiddler QRS excursion mismatch: captured=${excursion(1)}, noncapture=$failedCapture, recovered=${excursion(3)}",
             excursion(1) > failedCapture + 0.12f)
         assertTrue("A later beat should regain capture", excursion(3) > failedCapture + 0.12f)
         assertTrue("Twiddler is distinct from lead fracture", !settings.isLeadFractureScenario())
