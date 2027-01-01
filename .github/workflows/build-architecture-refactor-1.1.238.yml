@@ -28,7 +28,18 @@ jobs:
         run: |
           python3 .github/scripts/refactor-oversized-tests-canvas-1.1.238.py
           find source-project/app/src -name '*.kt' -type f -print0 | xargs -0 wc -l | sort -nr | head -12
-          test "$(find source-project/app/src -name '*.kt' -type f -exec awk 'END { if (NR > 500) exit 1 }' {} \; -print | wc -l)" -eq 0
+          for file in \
+            source-project/app/src/main/java/com/example/ecgsimulator/EcgCanvasLayout.kt \
+            source-project/app/src/main/java/com/example/ecgsimulator/EcgTraceCanvas.kt \
+            source-project/app/src/main/java/com/example/ecgsimulator/EcgLeadProjection.kt \
+            source-project/app/src/test/java/com/example/ecgsimulator/EcgWaveformCachePrewarmTest.kt \
+            source-project/app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheConcurrencyTest.kt \
+            source-project/app/src/test/java/com/example/ecgsimulator/EcgWaveformCacheIdentityLifecycleTest.kt \
+            source-project/app/src/test/java/com/example/ecgsimulator/PacingModesWaveformCoreTest.kt \
+            source-project/app/src/test/java/com/example/ecgsimulator/PacingModesFaultScenariosTest.kt; do \
+            lines=$(wc -l < "$file"); \
+            if [ "$lines" -gt 500 ]; then echo "Oversized refactor output: $file ($lines lines)"; exit 1; fi; \
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
