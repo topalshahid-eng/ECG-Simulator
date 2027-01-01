@@ -57,3 +57,5 @@ jobs:
             ECG-Simulator-1.1.240-source.zip
             ECG-Simulator-1.1.240-release.apk.sha256
           retention-days: 30
+
+# Retry after correcting the staged refactor guard.
