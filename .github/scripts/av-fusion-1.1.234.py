@@ -134,3 +134,5 @@ class AvDissociationFusionBeatTest {
 }
 """)
 print("Applied AV-dissociation fusion waveform for 1.1.234")
+
+# Re-trigger the dedicated 1.1.234 build after workflow registration.
