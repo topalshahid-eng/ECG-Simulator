@@ -27,6 +27,17 @@ wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 rep(wave,
     'val ventricularPaced = !pacingPseudofusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING',
     'val ventricularPaced = !pacingPseudofusion && !pacingFusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING')
+
+rep(wave,
+    '&& (!(ventricularDemandOutput && ventricularIntrinsicSensed) || pacingPseudofusion) && pacingPulsePresent',
+    '&& (!(ventricularDemandOutput && ventricularIntrinsicSensed) || pacingPseudofusion || (pacingFusion && pacingFusionEvent)) && pacingPulsePresent')
+timing = "app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
+rep(timing,
+    'val pseudofusion = independent && settings.scenarioPacing == "Стимуляция с псевдофузией"',
+    'val pseudofusion = independent && settings.scenarioPacing == "Стимуляция с псевдофузией"\n    val fusion = independent && settings.scenarioPacing == "Стимуляция с синтезом (fusion)"')
+rep(timing,
+    'val ventricularPaced = !pseudofusion && (settings.rhythm == EcgRhythmKeys.VENTRICULAR_PACING',
+    'val ventricularPaced = !pseudofusion && !fusion && (settings.rhythm == EcgRhythmKeys.VENTRICULAR_PACING')
 rep(wave,
     'if (((pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed',
     'if ((((pacingFusion && pacingFusionEvent) || pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed')
