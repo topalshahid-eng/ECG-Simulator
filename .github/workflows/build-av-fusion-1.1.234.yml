@@ -58,3 +58,5 @@ jobs:
           retention-days: 30
 
 # Trigger a fresh run after correcting the patch script.
+
+# Rebuild after support registry patch correction.
