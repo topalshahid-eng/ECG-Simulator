@@ -126,7 +126,7 @@ class AvDissociationFusionBeatTest {
 }
 """)
 pickerTest = "app/src/test/java/com/example/ecgsimulator/ScenarioPickerOptionSpecificEnablementTest.kt"
-edit(pickerTest, '            "AV-диссоциация с синтезом (fusion beats)",\\n', '')
+edit(pickerTest, '            "AV-диссоциация с синтезом (fusion beats)",' + chr(10), '')
 print("Applied AV-dissociation fusion waveform for 1.1.234")
 
 # Re-trigger the dedicated 1.1.234 build after workflow registration.
