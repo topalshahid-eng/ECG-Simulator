@@ -25,6 +25,16 @@ rep(adapters,
 
 wave = "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 rep(wave,
+    'val ventricularPaced = !pacingPseudofusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING',
+    'val ventricularPaced = !pacingPseudofusion && !pacingFusion && (s.rhythm == EcgRhythmKeys.VENTRICULAR_PACING')
+rep(wave,
+    'if (((pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed',
+    'if (((pacingFusion && pacingFusionEvent) || (pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular)) && ventricularPacingAllowed')
+rep(wave,
+    'val ventricularPacingWasRequired = !pacingPseudofusion && (((ventricularPaced || dualPaced || asynchronousVentricular)',
+    'val ventricularPacingWasRequired = !pacingPseudofusion && ((pacingFusion && pacingFusionEvent) || ((ventricularPaced || dualPaced || asynchronousVentricular)')
+
+rep(wave,
     'val pacingInappropriateTriggering = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate triggering"',
     'val pacingInappropriateTriggering = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate triggering"\n    // Fusion occurs when an intrinsic ventricular activation coincides with a scheduled pacing output.\n    val pacingFusion = independentPacing && s.scenarioPacing == "Стимуляция с синтезом (fusion)"')
 rep(wave,
