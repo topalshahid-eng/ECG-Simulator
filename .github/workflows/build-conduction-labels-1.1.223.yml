@@ -59,8 +59,8 @@ jobs:
 
           localization_test = root / "app/src/test/java/com/example/ecgsimulator/EcgLocalizationTest.kt"
           s = localization_test.read_text()
-          marker = '\n}'
-          assert s.endswith(marker), "Localization test class ending not found"
+          closing = s.rfind("\n}")
+          assert closing >= 0, "Localization test class ending not found"
           tests = '''
               @Test
               fun legacyConductionLabelsDisplayClinicallyAccurateNamesInAllLanguages() {
@@ -76,7 +76,7 @@ jobs:
           '''
           assert 'import org.junit.Assert.assertTrue' not in s
           s = s.replace('import org.junit.Assert.assertEquals', 'import org.junit.Assert.assertEquals\nimport org.junit.Assert.assertTrue', 1)
-          localization_test.write_text(s[:-2] + tests + '\n}\n')
+          localization_test.write_text(s[:closing] + '\n' + tests + s[closing:])
 
           morphology_test = root / "app/src/test/java/com/example/ecgsimulator/BundleBranchMorphologyTest.kt"
           s = morphology_test.read_text()
