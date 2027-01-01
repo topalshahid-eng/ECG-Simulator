@@ -36,6 +36,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private val bucketMax = LongArray(6)
     private val callbackAges = LongArray(2048)
     private val bucketCallbackAgeTotals = LongArray(6)
+    private val bucketCallbackAgeCounts = IntArray(6)
     private val bucketCallbackAgeMax = LongArray(6)
     private val bucketCallbackAgeSamples = Array(6) { LongArray(512) }
     private val bucketMissed = IntArray(6)
@@ -90,6 +91,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
                     if (callbackAgeNs >= 0L) {
                         bucketCallbackAgeTotals[bucket] += callbackAgeNs
+                        bucketCallbackAgeCounts[bucket]++
                         if (bucketCallbackAgeSamples[bucket].size > 0 && bucketCounts[bucket] <= bucketCallbackAgeSamples[bucket].size) {
                             bucketCallbackAgeSamples[bucket][bucketCounts[bucket] - 1] = callbackAgeNs
                         }
@@ -174,7 +176,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 appendLine("Кадров получено: " + count)
                 appendLine("До получения первого callback: " + if (firstFrameMs >= 0) String.format(Locale.US, "%.1f мс", firstFrameMs) else "нет данных")
                 appendLine("Первый intended VSYNC относительно старта: " + if (firstIntendedSinceStartMs >= 0) String.format(Locale.US, "%.1f мс", firstIntendedSinceStartMs) else "нет данных")
-                appendLine("Возраст отчёта при callback (intended VSYNC → callback): среднее=" + if (callbackAgeCount > 0) ms(callbackAgeTotal / callbackAgeCount) else "нет данных" + " мс, P95=" + ms(callbackAgeP95) + " мс, max=" + ms(callbackAgeMax) + " мс")
+                appendLine("Возраст отчёта при callback (intended VSYNC → callback): среднее=" + (if (callbackAgeCount > 0) ms(callbackAgeTotal / callbackAgeCount) else "нет данных") + " мс, P95=" + ms(callbackAgeP95) + " мс, max=" + ms(callbackAgeMax) + " мс")
                 appendLine("Отрицательных разниц часов (проверка clock basis): " + negativeClockDeltas)
                 appendLine("Среднее время кадра: " + ms(avg) + " мс")
                 appendLine("95-й процентиль кадра: " + ms(p95) + " мс")
@@ -196,7 +198,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     val n = bucketCounts[i]
                     val bucketSorted = bucketSamples[i].copyOf(n)
                     bucketSorted.sort()
-                    val callbackAgeN = minOf(n, callbackAgeCount)
+                    val callbackAgeN = bucketCallbackAgeCounts[i]
                     val bucketCallbackSorted = bucketCallbackAgeSamples[i].copyOf(callbackAgeN)
                     bucketCallbackSorted.sort()
                     val bucketCallbackP95 = if (callbackAgeN > 0) bucketCallbackSorted[((callbackAgeN * 95 + 99) / 100 - 1).coerceIn(0, callbackAgeN - 1)] else 0L
