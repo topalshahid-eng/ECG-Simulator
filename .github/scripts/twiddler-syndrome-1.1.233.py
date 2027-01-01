@@ -13,6 +13,7 @@ timing="app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
 edit(timing, 'internal fun EcgSettings.isInsulationFailureScenario(): Boolean =\n    hasIndependentPacingSelection(this) && scenarioPacing == "Нарушение изоляции электрода (insulation failure)"\n', 'internal fun EcgSettings.isInsulationFailureScenario(): Boolean =\n    hasIndependentPacingSelection(this) && scenarioPacing == "Нарушение изоляции электрода (insulation failure)"\n\ninternal fun EcgSettings.isTwiddlerScenario(): Boolean =\n    hasIndependentPacingSelection(this) && scenarioPacing == "Стимуляция с Twiddler syndrome"\n')
 adapters="app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
 edit(adapters, 'settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() -> settings.pacingRate', 'settings.isLeadFractureScenario() || settings.isInsulationFailureScenario() || settings.isTwiddlerScenario() -> settings.pacingRate', 2)
+edit(adapters, '"Стимуляция с pacemaker syndrome", "Повреждение электрода (lead fracture)"', '"Стимуляция с pacemaker syndrome", "Стимуляция с Twiddler syndrome", "Повреждение электрода (lead fracture)"')
 wave="app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
 edit(wave, '    val pacingInsulationFailure = independentPacing && s.isInsulationFailureScenario()\n', '    val pacingInsulationFailure = independentPacing && s.isInsulationFailureScenario()\n    // Twiddler syndrome: unstable lead position causes intermittent capture loss;\n    // the generator continues to emit pacing artifacts. ECG alone cannot identify rotation.\n    val pacingTwiddler = independentPacing && s.isTwiddlerScenario()\n    val pacingTwiddlerNonCapture = pacingTwiddler && Math.floorMod(beatNo, 4) == 2\n')
 edit(wave, '    val pacingNonCapture = pacingFaultMode == "Потеря захвата стимулятора" ||\n        (pacingLeadFracture && Math.floorMod(beatNo, 2) == 0)', '    val pacingNonCapture = pacingFaultMode == "Потеря захвата стимулятора" ||\n        (pacingLeadFracture && Math.floorMod(beatNo, 2) == 0) || pacingTwiddlerNonCapture')
@@ -57,7 +58,7 @@ body = """    @Test
 
 """
 edit(test, '    @Test\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes()', body + '    @Test\n    fun exactPacingFaultSynonymsResolveToImplementedWaveformModes()')
-const gradle="app/build.gradle.kts";
+gradle="app/build.gradle.kts";
 edit(gradle,"versionCode = 342","versionCode = 343");
 edit(gradle,'versionName = "1.1.232"','versionName = "1.1.233"');
 print("script ready");
