@@ -58,3 +58,5 @@ jobs:
           retention-days: 30
 
 # Re-run after syntax correction.
+
+# Trigger rebuilt patch script.
