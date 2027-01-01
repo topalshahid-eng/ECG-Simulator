@@ -1,0 +1,55 @@
+name: ECG Simulator 1.1.230 intermittent lead fracture waveform
+on:
+  push:
+    paths:
+      - ".github/workflows/build-lead-fracture-1.1.230.yml"
+      - ".github/scripts/lead-fracture-1.1.230.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore verified 1.1.229 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53143025450 -R ${{ github.repository }} -n ECG-Simulator-1.1.229-pacemaker-syndrome -D /tmp/base
+          mkdir -p source-project
+          unzip -q /tmp/base/ECG-Simulator-1.1.229-source.zip -d source-project
+      - name: Apply lead fracture waveform
+        run: |
+          python3 .github/scripts/lead-fracture-1.1.230.py
+          grep -E 'versionCode = 340|versionName = "1.1.230"' source-project/app/build.gradle.kts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build Release APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+      - name: Verify package, version, tests and checksum
+        run: |
+          APK="source-project/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator' versionCode='340' versionName='1.1.230'"
+          python3 -c 'import glob,xml.etree.ElementTree as E; fs=glob.glob("source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml"); t=[sum(int(E.parse(f).getroot().attrib.get(k,0)) for f in fs) for k in ("tests","failures","errors","skipped")]; print("JUnit:",t); assert t[0]>=358 and t[1:]==[0,0,0]'
+          sha256sum "$APK" > ECG-Simulator-1.1.230-release.apk.sha256
+      - name: Package source project
+        run: cd source-project && zip -qr ../ECG-Simulator-1.1.230-source.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.230-lead-fracture
+          path: |
+            source-project/app/build/outputs/apk/release/app-release.apk
+            ECG-Simulator-1.1.230-source.zip
+            ECG-Simulator-1.1.230-release.apk.sha256
+          retention-days: 30
