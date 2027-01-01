@@ -38,7 +38,7 @@ jobs:
       - name: Verify package identity, tests and checksum
         run: |
           APK="source-project/app/build/outputs/apk/release/app-release.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator.framediagnostic' versionCode='1331' versionName='1.1.221-frame-diagnostic'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator.framediagnostic' versionCode='1332' versionName='1.1.221-frame-diagnostic-2'"
           python3 -c 'import glob,xml.etree.ElementTree as E; fs=glob.glob("source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml"); t=[sum(int(E.parse(f).getroot().attrib.get(k,0)) for f in fs) for k in ("tests","failures","errors","skipped")]; print("JUnit:",t); assert t[0]>=349 and t[1:]==[0,0,0]'
           sha256sum "$APK" > ECG-Simulator-1.1.221-frame-diagnostic.apk.sha256
       - name: Package diagnostic source
