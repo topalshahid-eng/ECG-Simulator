@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # v5 guarded CPU timing instrumentation
+    timeout-minutes: 45 # v5 guarded CPU timing instrumentation; Debug import fixed
     steps:
       - uses: actions/checkout@v4
       - name: Download verified 1.1.221 source baseline
