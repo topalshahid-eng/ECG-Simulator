@@ -64,7 +64,7 @@ class InappropriatePacingTriggeringTest {
         assertTrue(scenarioOptionHasWaveformSupport(5, label))
         assertTrue(hasIndependentPacingSelection(settings))
         assertTrue(activePacingMode(settings) == "VVI")
-        val spikePhase = 0.53f + 0.065f
+        val spikePhase = 0.50f + 0.065f
         for (lead in allLeads) {
             val triggered = ecgWave(spikePhase, settings, lead, false, false, 1) -
                 ecgWave(spikePhase, intrinsic, lead, false, false, 1)
