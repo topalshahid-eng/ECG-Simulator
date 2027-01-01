@@ -54,6 +54,9 @@ block = source[start:closing + 1]
 body = block[block.index("{") + 1:-1]
 
 body = body.replace("showPatternTeachingDialog = false", "onClose()")
+body = body.replace("infoDialogSection = section", "onInfoDialogSectionChange(section)")
+body = body.replace('infoDialogSection = "metrics"', 'onInfoDialogSectionChange("metrics")')
+body = body.replace("simulationTimeMs.longValue", "simulationTimeMs")
 body = body.replace("settings = it", "onSettingsChange(it)")
 body = body.replace(
     'parametersExpanded = section == "parameters"',
@@ -85,6 +88,8 @@ replacement = """                EcgInfoDialog(
                     scenarioSummary = scenarioSummary,
                     running = running,
                     simulationTimeMs = simulationTimeMs.longValue,
+                    infoDialogSection = infoDialogSection,
+                    onInfoDialogSectionChange = { infoDialogSection = it },
                     metricCatalogue = metricCatalogue,
                     selectedMetricIds = selectedMetricIds,
                     defaultMetricIds = defaultMetricIds.toSet(),
