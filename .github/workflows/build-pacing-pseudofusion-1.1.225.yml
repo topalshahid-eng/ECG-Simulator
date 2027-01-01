@@ -29,21 +29,18 @@ jobs:
           s = gradle.read_text()
           assert 'versionCode = 334' in s and 'versionName = "1.1.224"' in s
           gradle.write_text(s.replace('versionCode = 334', 'versionCode = 335', 1).replace('versionName = "1.1.224"', 'versionName = "1.1.225"', 1))
-
           models = root / "app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
           s = models.read_text()
           old = 'settings.scenarioPacing != "Стимуляция с захватом (capture)"'
           new = 'settings.scenarioPacing !in setOf("Стимуляция с захватом (capture)", "Стимуляция с псевдофузией")'
           assert old in s
           models.write_text(s.replace(old, new, 1))
-
           adapters = root / "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
           s = adapters.read_text()
           old = '"Стимуляция с захватом (capture)", "Стимуляция без захвата (non-capture)", "Стимуляция с failure to capture",'
           new = '"Стимуляция с захватом (capture)", "Стимуляция без захвата (non-capture)", "Стимуляция с псевдофузией", "Стимуляция с failure to capture",'
           assert old in s
           adapters.write_text(s.replace(old, new, 1))
-
           waveform = root / "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
           s = waveform.read_text()
           old = '    val pacingFaultMode = if (independentPacing) canonicalPacingFaultMode(s.scenarioPacing) ?: s.rhythm else s.rhythm\n'
@@ -61,12 +58,11 @@ jobs:
           old = '    val pacedRepolarizationFactor = if (ventricularPacingWasRequired && ventricularOutputAdequate) {'
           new = '    val pacedRepolarizationFactor = if (!pacingPseudofusion && ventricularPacingWasRequired && ventricularOutputAdequate) {'
           assert old in s
+          s = s.replace(old, new, 1)
           old = '    val ventricularPacingSpike = if ((((ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed) && !(ventricularDemandOutput && ventricularIntrinsicSensed)) || (pacingFault && pacingPulsePresent)) gaussian(faultSpikeCenter, 0.0022f, VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE)) else 0f'
           new = '    val ventricularPacingSpike = if ((((ventricularPaced || dualPaced || asynchronousVentricular) && ventricularPacingAllowed) && (!(ventricularDemandOutput && ventricularIntrinsicSensed) || pacingPseudofusion)) || (pacingFault && pacingPulsePresent)) gaussian(faultSpikeCenter, 0.0022f, VENTRICULAR_SPIKE_BASE * (s.ventricularOutputAmplitude / AMPLITUDE_REFERENCE)) else 0f'
           assert old in s
-          s = s.replace(old, new, 1)
           waveform.write_text(s.replace(old, new, 1))
-
           test = root / "app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
           s = test.read_text()
           old = '"Стимуляция с синтезом (fusion)", "Стимуляция с псевдофузией",'
@@ -83,11 +79,10 @@ jobs:
                       ventricularOutputAmplitude = 3.5f,
                       scenarioPacing = "Стимуляция с псевдофузией"
                   ).normalized()
-                  val intrinsic = pseudo.copy(scenarioPacing = "", pacingMode = "DDD")
+                  val intrinsic = pseudo.copy(scenarioPacing = "", pacingMode = "VVI")
                   assertTrue(scenarioOptionHasWaveformSupport(5, "Стимуляция с псевдофузией"))
                   assertTrue(hasIndependentPacingSelection(pseudo))
                   assertTrue(isPacingScenario(pseudo))
-
                   for (lead in allLeads) {
                       for (beatNo in 0..5) {
                           val qrsCenter = ventricularQrsPhase(intrinsic, beatNo) ?: 0.50f
@@ -108,7 +103,6 @@ jobs:
               }
 
           '''
-          addition = addition.replace('scenarioPacing = "", pacingMode = "DDD"', 'scenarioPacing = "", pacingMode = "VVI"')
           test.write_text(s.replace(marker, addition + marker, 1))
           (root / "RELEASE_NOTES_1.1.225.md").write_text("""# ECG Simulator 1.1.225 — Pseudofusion pacing
 
@@ -130,6 +124,16 @@ jobs:
         run: |
           cd source-project
           ./gradlew testDebugUnitTest assembleRelease --no-daemon
+      - name: Upload unit-test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.225-test-diagnostics
+          path: |
+            source-project/app/build/test-results/testDebugUnitTest/
+            source-project/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify package, version, tests and checksum
         run: |
           APK="source-project/app/build/outputs/apk/release/app-release.apk"
