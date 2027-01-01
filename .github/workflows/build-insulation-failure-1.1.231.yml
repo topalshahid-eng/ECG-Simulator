@@ -1,7 +1,7 @@
 name: ECG Simulator 1.1.231 insulation failure
 on:
   push:
-    branches: [insulation-failure-1.1.231]
+    branches: [main, insulation-failure-1.1.231]
     paths:
       - ".github/workflows/build-insulation-failure-1.1.231.yml"
       - ".github/scripts/insulation-failure-1.1.231.py"
