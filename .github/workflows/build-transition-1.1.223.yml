@@ -77,7 +77,7 @@ jobs:
         run: |
           APK="source-project/app/build/outputs/apk/release/app-release.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator' versionCode='333' versionName='1.1.223'"
-          apksigner verify --print-certs "$APK" | grep -F "e9c521c98993724a2fbe490f0aa0104a11d8da0d1b889e25f07f5f14daee48db"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | grep -F "e9c521c98993724a2fbe490f0aa0104a11d8da0d1b889e25f07f5f14daee48db"
           python3 -c 'import glob,xml.etree.ElementTree as E; fs=glob.glob("source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml"); t=[sum(int(E.parse(f).getroot().attrib.get(k,0)) for f in fs) for k in ("tests","failures","errors","skipped")]; print("JUnit:",t); assert t[0]>=349 and t[1:]==[0,0,0]'
           sha256sum "$APK" > ECG-Simulator-1.1.223-release.apk.sha256
       - name: Package complete source project
