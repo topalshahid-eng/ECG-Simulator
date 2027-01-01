@@ -9,7 +9,7 @@ def edit(rel, old, new, count=1):
     p.write_text(s.replace(old, new))
 
 adapters = "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
-edit(adapters, '"AV-диссоциация с захватом (capture beats)"', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)"', 2)
+edit(adapters, '"AV-диссоциация с захватом (capture beats)"', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)"', 4)
 edit(adapters, 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)")',
      'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 
