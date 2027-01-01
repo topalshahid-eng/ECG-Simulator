@@ -10,8 +10,6 @@ def edit(rel, old, new, count=1):
 
 adapters = "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
 edit(adapters, '"AV-диссоциация с захватом (capture beats)"', '"AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)"', 4)
-edit(adapters, 'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)")',
-     'effectiveConduction() in setOf("Блокада ножки + AV-блокада III", "AV-диссоциация", "AV-диссоциация с захватом (capture beats)", "AV-диссоциация с синтезом (fusion beats)")')
 
 timing = "app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
 anchor = '''internal fun avDissociationCaptureQrsPhase(settings: EcgSettings, beatNo: Int): Float? {
