@@ -84,10 +84,11 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             if (!stopped) {
                 if (firstFrameMs < 0.0) firstFrameMs = elapsed
                 if (count < samples.size) samples[count++] = frame
+                var bucket: Int
                 if (intendedVsyncNs > 0L) {
                     val frameElapsedNs = intendedVsyncNs - started
                     if (firstIntendedSinceStartMs < 0.0) firstIntendedSinceStartMs = frameElapsedNs / 1_000_000.0
-                    val bucket = (frameElapsedNs / 2_000_000_000L).toInt().coerceIn(0, 5)
+                    bucket = (frameElapsedNs / 2_000_000_000L).toInt().coerceIn(0, 5)
                     if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
                     if (callbackAgeNs >= 0L) {
                         bucketCallbackAgeTotals[bucket] += callbackAgeNs
@@ -102,7 +103,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     }
                 } else {
                     // Older API/device fallback: keep the frame, but do not mislabel callback time as VSYNC time.
-                    val bucket = (elapsed / 2_000.0).toInt().coerceIn(0, 5)
+                    bucket = (elapsed / 2_000.0).toInt().coerceIn(0, 5)
                     if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
                 }
                 if (callbackAgeNs >= 0L && callbackAgeCount < callbackAges.size) {
@@ -273,6 +274,12 @@ dialog = """    if (startupDiagnosticReport != null && showStartupDiagnostic && 
             title = { Text("Замер плавности запуска") },
             text = { Text(startupDiagnosticReport, modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) },
             confirmButton = {
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ECG startup report", startupDiagnosticReport))
+                }) { Text("Копировать отчёт") }
+            },
+            dismissButton = {
                 TextButton(onClick = { showStartupDiagnostic = false }) { Text("Закрыть") }
             }
         )
