@@ -19,7 +19,7 @@ edit(wave, '    val pacingNonCapture = pacingFaultMode == "Потеря захв
 edit(wave, 'val pacingFault = pacingNonCapture || pacingOutputFailure || pacingUndersensing || pacingOversensing || pacingLeadFracture', 'val pacingFault = pacingNonCapture || pacingOutputFailure || pacingUndersensing || pacingOversensing || pacingLeadFracture || pacingTwiddler')
 test="app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
 edit(test, '        val notYetModeled = listOf(\n            "Стимуляция с Twiddler syndrome"\n        )', '        val notYetModeled = emptyList<String>()')
-const body = `    @Test
+body = """    @Test
     fun twiddlerSyndromeShowsIntermittentCaptureLossWithPersistentPacingArtifacts() {
         val settings = EcgSettings(
             rhythm = EcgRhythmKeys.SINUS, pacingMode = "DDD", pacingRate = 70f,
