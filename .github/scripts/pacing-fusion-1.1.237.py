@@ -32,7 +32,7 @@ rep(wave,
     'if (((pacingFusion && pacingFusionEvent) || (pacingPseudofusion || ventricularPaced || dualPaced || asynchronousVentricular)) && ventricularPacingAllowed')
 rep(wave,
     'val ventricularPacingWasRequired = !pacingPseudofusion && (((ventricularPaced || dualPaced || asynchronousVentricular)',
-    'val ventricularPacingWasRequired = !pacingPseudofusion && ((pacingFusion && pacingFusionEvent) || ((ventricularPaced || dualPaced || asynchronousVentricular)')
+    'val ventricularPacingWasRequired = !pacingPseudofusion && ((pacingFusion && pacingFusionEvent) || (((ventricularPaced || dualPaced || asynchronousVentricular)')
 
 rep(wave,
     'val pacingInappropriateTriggering = independentPacing && s.scenarioPacing == "Стимуляция с inappropriate triggering"',
