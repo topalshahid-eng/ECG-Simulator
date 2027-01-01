@@ -91,9 +91,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
                     if (callbackAgeNs >= 0L) {
                         bucketCallbackAgeTotals[bucket] += callbackAgeNs
-                        bucketCallbackAgeCounts[bucket]++
-                        if (bucketCallbackAgeSamples[bucket].size > 0 && bucketCounts[bucket] <= bucketCallbackAgeSamples[bucket].size) {
-                            bucketCallbackAgeSamples[bucket][bucketCounts[bucket] - 1] = callbackAgeNs
+                        val callbackIndex = bucketCallbackAgeCounts[bucket]
+                        if (callbackIndex < bucketCallbackAgeSamples[bucket].size) {
+                            bucketCallbackAgeSamples[bucket][callbackIndex] = callbackAgeNs
+                            bucketCallbackAgeCounts[bucket]++
                         }
                         if (callbackAgeNs > bucketCallbackAgeMax[bucket]) bucketCallbackAgeMax[bucket] = callbackAgeNs
                     } else {
@@ -202,7 +203,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     val bucketCallbackSorted = bucketCallbackAgeSamples[i].copyOf(callbackAgeN)
                     bucketCallbackSorted.sort()
                     val bucketCallbackP95 = if (callbackAgeN > 0) bucketCallbackSorted[((callbackAgeN * 95 + 99) / 100 - 1).coerceIn(0, callbackAgeN - 1)] else 0L
-                    val bucketCallbackAvg = if (n > 0) bucketCallbackAgeTotals[i] / n else 0L
+                    val bucketCallbackAvg = if (callbackAgeN > 0) bucketCallbackAgeTotals[i] / callbackAgeN else 0L
                     val bucketP95 = if (n > 0) bucketSorted[((n * 95 + 99) / 100 - 1).coerceIn(0, n - 1)] else 0L
                     val bucketAvg = if (n > 0) bucketTotals[i] / n else 0L
                     val bucketCommandAvg = if (n > 0) bucketCommands[i] / n else 0L
