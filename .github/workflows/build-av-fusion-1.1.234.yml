@@ -64,3 +64,5 @@ jobs:
 # Trigger validation of the final script revision.
 
 # Re-run after removing stale duplicate patch.
+
+# Trigger updated picker regression test.
