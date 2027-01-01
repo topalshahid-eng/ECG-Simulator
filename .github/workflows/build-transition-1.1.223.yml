@@ -1,8 +1,5 @@
 name: ECG Simulator 1.1.223 Permanent Signing Transition
 on:
-  push:
-    paths:
-      - ".github/workflows/build-transition-1.1.223.yml"
   workflow_dispatch:
 permissions:
   contents: read
