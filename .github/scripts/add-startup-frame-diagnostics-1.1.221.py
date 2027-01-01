@@ -18,6 +18,7 @@ import java.util.Locale
 
 /** Short startup-only frame sample for the isolated diagnostic APK. */
 internal class StartupFrameDiagnostics(activity: Activity, private val onReport: (String) -> Unit) {
+    private data class SlowFrame(val elapsedMs: Double, val totalNs: Long, val deadlineNs: Long, val drawNs: Long, val unknownNs: Long, val commandNs: Long, val gpuNs: Long, val swapNs: Long, val callbackAgeNs: Long, val vsyncLateNs: Long, val firstDraw: Boolean)
     private val window = activity.window
     private val main = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("EcgFrameMetrics").apply { start() }
@@ -35,6 +36,15 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
     private val bucketSwaps = LongArray(6)
     private val bucketMax = LongArray(6)
     private val callbackAges = LongArray(2048)
+    private val vsyncLatenessSamples = LongArray(2048)
+    private val slowFrames = ArrayList<SlowFrame>()
+    private var vsyncLatenessCount = 0
+    private var vsyncLatenessTotal = 0L
+    private var vsyncLatenessMax = 0L
+    private var firstDrawCount = 0
+    private var firstDrawTotal = 0L
+    private var firstDrawMax = 0L
+    private var missingIntendedVsyncCount = 0
     private val bucketCallbackAgeTotals = LongArray(6)
     private val bucketCallbackAgeCounts = IntArray(6)
     private val bucketCallbackAgeMax = LongArray(6)
@@ -79,10 +89,15 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
         val gpuFrame = metrics.getMetric(FrameMetrics.GPU_DURATION).coerceAtLeast(0L)
         val unknownFrame = metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION).coerceAtLeast(0L)
         val deadline = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L } ?: 16_666_667L
+        val firstDraw = metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L
+        val vsyncTimestampNs = metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP)
+        val vsyncLateNs = if (intendedVsyncNs > 0L && vsyncTimestampNs > 0L) (vsyncTimestampNs - intendedVsyncNs).coerceAtLeast(0L) else -1L
         val elapsed = (callbackReceivedNs - started) / 1_000_000.0
         synchronized(lock) {
             if (!stopped) {
                 if (firstFrameMs < 0.0) firstFrameMs = elapsed
+                if (firstDraw) { firstDrawCount++; firstDrawTotal += frame; if (frame > firstDrawMax) firstDrawMax = frame }
+                if (vsyncLateNs >= 0L && vsyncLatenessCount < vsyncLatenessSamples.size) { vsyncLatenessSamples[vsyncLatenessCount++] = vsyncLateNs; vsyncLatenessTotal += vsyncLateNs; if (vsyncLateNs > vsyncLatenessMax) vsyncLatenessMax = vsyncLateNs }
                 if (count < samples.size) samples[count++] = frame
                 var bucket: Int
                 if (intendedVsyncNs > 0L) {
@@ -103,6 +118,7 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     }
                 } else {
                     // Older API/device fallback: keep the frame, but do not mislabel callback time as VSYNC time.
+                    missingIntendedVsyncCount++
                     bucket = (elapsed / 2_000.0).toInt().coerceIn(0, 5)
                     if (bucketCounts[bucket] < bucketSamples[bucket].size) bucketSamples[bucket][bucketCounts[bucket]++] = frame
                 }
@@ -131,6 +147,11 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 if (frame > max) max = frame
                 if (frame > deadline) { missed++; bucketMissed[bucket]++ }
                 if (frame > deadline * 2L) missedTwice++
+                if (frame > deadline || frame > 50_000_000L) {
+                    val frameElapsedMs = if (intendedVsyncNs > 0L) (intendedVsyncNs - started) / 1_000_000.0 else elapsed
+                    val sample = SlowFrame(frameElapsedMs, frame, deadline, drawFrame, unknownFrame, commandFrame, gpuFrame, swapFrame, callbackAgeNs, vsyncLateNs, firstDraw)
+                    if (slowFrames.size < 8) slowFrames.add(sample) else { val minIndex = slowFrames.indices.minByOrNull { slowFrames[it].totalNs } ?: -1; if (minIndex >= 0 && frame > slowFrames[minIndex].totalNs) slowFrames[minIndex] = sample }
+                }
                 dropped += droppedSinceLast.toLong()
             }
         }
@@ -160,6 +181,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
             sorted.sort()
             val p95 = if (count > 0) sorted[((count * 95 + 99) / 100 - 1).coerceIn(0, count - 1)] else 0L
             val sortedCallbackAges = callbackAges.copyOf(callbackAgeCount)
+            val sortedVsyncLateness = vsyncLatenessSamples.copyOf(vsyncLatenessCount)
+            sortedVsyncLateness.sort()
+            val vsyncLatenessP95 = if (vsyncLatenessCount > 0) sortedVsyncLateness[((vsyncLatenessCount * 95 + 99) / 100 - 1).coerceIn(0, vsyncLatenessCount - 1)] else 0L
             sortedCallbackAges.sort()
             val callbackAgeP95 = if (callbackAgeCount > 0) sortedCallbackAges[((callbackAgeCount * 95 + 99) / 100 - 1).coerceIn(0, callbackAgeCount - 1)] else 0L
             fun ms(value: Long) = String.format(Locale.US, "%.1f", value / 1_000_000.0)
@@ -180,6 +204,9 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                 appendLine("Первый intended VSYNC относительно старта: " + if (firstIntendedSinceStartMs >= 0) String.format(Locale.US, "%.1f мс", firstIntendedSinceStartMs) else "нет данных")
                 appendLine("Возраст отчёта при callback (intended VSYNC → callback): среднее=" + (if (callbackAgeCount > 0) ms(callbackAgeTotal / callbackAgeCount) else "нет данных") + " мс, P95=" + ms(callbackAgeP95) + " мс, max=" + ms(callbackAgeMax) + " мс")
                 appendLine("Отрицательных разниц часов (проверка clock basis): " + negativeClockDeltas)
+                appendLine("Кадров без intended VSYNC: " + missingIntendedVsyncCount)
+                appendLine("FIRST_DRAW_FRAME: кадров=" + firstDrawCount + ", среднее=" + (if (firstDrawCount > 0) ms(firstDrawTotal / firstDrawCount) else "нет данных") + " мс, max=" + ms(firstDrawMax) + " мс")
+                appendLine("Опоздание фактического VSYNC относительно intended: среднее=" + (if (vsyncLatenessCount > 0) ms(vsyncLatenessTotal / vsyncLatenessCount) else "нет данных") + " мс, P95=" + ms(vsyncLatenessP95) + " мс, max=" + ms(vsyncLatenessMax) + " мс")
                 appendLine("Среднее время кадра: " + ms(avg) + " мс")
                 appendLine("95-й процентиль кадра: " + ms(p95) + " мс")
                 appendLine("Самый долгий кадр: " + ms(max) + " мс")
@@ -213,6 +240,10 @@ internal class StartupFrameDiagnostics(activity: Activity, private val onReport:
                     val bucketUnknownAvg = if (n > 0) bucketUnknowns[i] / n else 0L
                     val bucketSwapAvg = if (n > 0) bucketSwaps[i] / n else 0L
                     appendLine("${i * 2}-${i * 2 + 2} с: кадров=$n, среднее=${ms(bucketAvg)} мс, P95=${ms(bucketP95)} мс, max=${ms(bucketMax[i])} мс, draw=${ms(bucketDrawAvg)} мс, unknown=${ms(bucketUnknownAvg)} мс, command=${ms(bucketCommandAvg)} мс, GPU=${ms(bucketGpuAvg)} мс, swap=${ms(bucketSwapAvg)} мс, callback-age avg=${ms(bucketCallbackAvg)} мс, P95=${ms(bucketCallbackP95)} мс, max=${ms(bucketCallbackAgeMax[i])} мс, >deadline=${bucketMissed[i]}")
+                }
+                appendLine("Самые медленные кадры (до 8):")
+                slowFrames.sortedByDescending { it.totalNs }.forEachIndexed { index, f ->
+                    appendLine("#" + (index + 1) + ": t=" + String.format(Locale.US, "%.1f", f.elapsedMs) + " мс, total=" + ms(f.totalNs) + ", deadline=" + ms(f.deadlineNs) + ", firstDraw=" + f.firstDraw + ", draw=" + ms(f.drawNs) + ", unknown=" + ms(f.unknownNs) + ", command=" + ms(f.commandNs) + ", GPU=" + ms(f.gpuNs) + ", swap=" + ms(f.swapNs) + ", vsync-late=" + (if (f.vsyncLateNs >= 0L) ms(f.vsyncLateNs) else "n/a") + ", callback-age=" + (if (f.callbackAgeNs >= 0L) ms(f.callbackAgeNs) else "n/a"))
                 }
                 appendLine("Пропущено callback-отчётов Android: " + dropped)
                 appendLine()
@@ -294,8 +325,8 @@ assert 'applicationId = "com.example.ecgsimulator"' in s
 assert "versionCode = 331" in s
 assert 'versionName = "1.1.221"' in s
 s = s.replace('applicationId = "com.example.ecgsimulator"', 'applicationId = "com.example.ecgsimulator.framediagnostic"', 1)
-s = s.replace("versionCode = 331", "versionCode = 1331", 1)
-s = s.replace('versionName = "1.1.221"', 'versionName = "1.1.221-frame-diagnostic"', 1)
+s = s.replace("versionCode = 331", "versionCode = 1332", 1)
+s = s.replace('versionName = "1.1.221"', 'versionName = "1.1.221-frame-diagnostic-2"', 1)
 marker = "    buildFeatures {\n"
 assert marker in s
 s = s.replace(marker, """    buildTypes {
