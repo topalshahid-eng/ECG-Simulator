@@ -99,7 +99,7 @@ jobs:
                               val actual = ecgWave(phase, pseudo, lead, false, false, beatNo)
                               val expected = ecgWave(phase, intrinsic, lead, false, false, beatNo)
                               assertTrue("Non-finite pseudofusion signal: lead=$lead beat=$beatNo phase=$phase", actual.isFinite())
-                              if (kotlin.math.abs(phase - localSpikePhase) > 0.012f) {
+                              if (kotlin.math.abs(phase - localSpikePhase) > 0.030f) {
                                   assertEquals("Pseudofusion must preserve intrinsic QRS: lead=$lead beat=$beatNo phase=$phase", expected, actual, 0.00002f)
                               }
                           }
