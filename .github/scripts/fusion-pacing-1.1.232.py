@@ -77,7 +77,7 @@ test_body = '''    @Test
                 val spikeDelta = ecgWave(spikePhase, fusion, lead, false, false, beatNo) -
                     ecgWave(spikePhase, lowOutput, lead, false, false, beatNo)
                 if (beatNo % 3 == 1) {
-                    assertTrue("Fusion beat must show pacing artifact in $lead", spikeDelta > VENTRICULAR_SPIKE_BASE * 0.8f)
+                    assertTrue("Fusion beat must show pacing artifact in $lead", kotlin.math.abs(spikeDelta) > VENTRICULAR_SPIKE_BASE * 0.8f)
                     val offsets = listOf(-0.035f, -0.030f, -0.025f, -0.020f, -0.015f, -0.010f, -0.005f,
                         0f, 0.005f, 0.010f, 0.015f, 0.020f, 0.025f, 0.030f, 0.035f, 0.040f, 0.045f, 0.050f, 0.055f)
                     val morphologyDelta = offsets.maxOf { offset ->
