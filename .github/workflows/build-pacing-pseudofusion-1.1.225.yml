@@ -1,0 +1,143 @@
+name: ECG Simulator 1.1.225 pseudofusion pacing
+on:
+  push:
+    paths:
+      - ".github/workflows/build-pacing-pseudofusion-1.1.225.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore verified 1.1.224 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53125305274 -R ${{ github.repository }} -n ECG-Simulator-1.1.224-pacing-capture -D /tmp/base
+          mkdir -p source-project
+          unzip -q /tmp/base/ECG-Simulator-1.1.224-source.zip -d source-project
+      - name: Enable clinically distinct pseudofusion behavior
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source-project")
+          gradle = root / "app/build.gradle.kts"
+          s = gradle.read_text()
+          assert 'versionCode = 334' in s and 'versionName = "1.1.224"' in s
+          gradle.write_text(s.replace('versionCode = 334', 'versionCode = 335', 1).replace('versionName = "1.1.224"', 'versionName = "1.1.225"', 1))
+
+          models = root / "app/src/main/java/com/example/ecgsimulator/EcgModels.kt"
+          s = models.read_text()
+          old = 'settings.scenarioPacing != "Стимуляция с захватом (capture)"'
+          new = 'settings.scenarioPacing !in setOf("Стимуляция с захватом (capture)", "Стимуляция с псевдофузией")'
+          assert old in s
+          models.write_text(s.replace(old, new, 1))
+
+          adapters = root / "app/src/main/java/com/example/ecgsimulator/EcgScenarioEngineAdapters.kt"
+          s = adapters.read_text()
+          old = '"Стимуляция с захватом (capture)", "Стимуляция без захвата (non-capture)", "Стимуляция с failure to capture",'
+          new = '"Стимуляция с захватом (capture)", "Стимуляция без захвата (non-capture)", "Стимуляция с псевдофузией", "Стимуляция с failure to capture",'
+          assert old in s
+          adapters.write_text(s.replace(old, new, 1))
+
+          waveform = root / "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
+          s = waveform.read_text()
+          old = '    val pacingFaultMode = if (independentPacing) canonicalPacingFaultMode(s.scenarioPacing) ?: s.rhythm else s.rhythm\n'
+          new = old + '    // Pseudofusion: a ventricular pacing spike falls inside an already ongoing\n    // intrinsic QRS; the myocardium is refractory, so the spike adds no second QRS.\n    val pacingPseudofusion = independentPacing && s.scenarioPacing == "Стимуляция с псевдофузией"\n'
+          assert old in s
+          s = s.replace(old, new, 1)
+          old = 'hyperKSevere || tricyclicOverdose || ventricularPaced || dualPaced || (pacingFault && pacingCapturePresent) -> 1.65f'
+          new = 'hyperKSevere || tricyclicOverdose || ((ventricularPaced || dualPaced) && !pacingPseudofusion) || (pacingFault && pacingCapturePresent) -> 1.65f'
+          assert old in s
+          s = s.replace(old, new, 1)
+          old = '    val ventricularPacingWasRequired = ((ventricularPaced || dualPaced || asynchronousVentricular) &&\n        ventricularPacingAllowed && !(ventricularDemandOutput && ventricularIntrinsicSensed)) ||\n        (pacingFault && pacingCapturePresent)'
+          new = '    val ventricularPacingWasRequired = !pacingPseudofusion && (((ventricularPaced || dualPaced || asynchronousVentricular) &&\n        ventricularPacingAllowed && !(ventricularDemandOutput && ventricularIntrinsicSensed)) ||\n        (pacingFault && pacingCapturePresent))'
+          assert old in s
+          s = s.replace(old, new, 1)
+          old = '    val pacedRepolarizationFactor = if (ventricularPacingWasRequired && ventricularOutputAdequate) {'
+          new = '    val pacedRepolarizationFactor = if (!pacingPseudofusion && ventricularPacingWasRequired && ventricularOutputAdequate) {'
+          assert old in s
+          waveform.write_text(s.replace(old, new, 1))
+
+          test = root / "app/src/test/java/com/example/ecgsimulator/PacingModesWaveformTest.kt"
+          s = test.read_text()
+          old = '"Стимуляция с синтезом (fusion)", "Стимуляция с псевдофузией",'
+          assert old in s
+          s = s.replace(old, '"Стимуляция с синтезом (fusion)",', 1)
+          marker = '    @Test\n    fun pacingFaultScenariosRemainFiniteAtOutputAndSensitivityBoundaries()'
+          assert marker in s
+          addition = '''
+              @Test
+              fun pseudofusionAddsAnIntracomplexPacingSpikeWithoutChangingIntrinsicQrs() {
+                  val pseudo = EcgSettings(
+                      rhythm = EcgRhythmKeys.SINUS,
+                      pacingMode = "VVI",
+                      ventricularOutputAmplitude = 3.5f,
+                      scenarioPacing = "Стимуляция с псевдофузией"
+                  ).normalized()
+                  val intrinsic = pseudo.copy(scenarioPacing = "", pacingMode = "DDD")
+                  assertTrue(scenarioOptionHasWaveformSupport(5, "Стимуляция с псевдофузией"))
+                  assertTrue(hasIndependentPacingSelection(pseudo))
+                  assertTrue(isPacingScenario(pseudo))
+
+                  for (lead in allLeads) {
+                      for (beatNo in 0..5) {
+                          val qrsCenter = ventricularQrsPhase(intrinsic, beatNo) ?: 0.50f
+                          val localSpikePhase = qrsCenter - 0.018f
+                          for (phase in samplePhases) {
+                              val actual = ecgWave(phase, pseudo, lead, false, false, beatNo)
+                              val expected = ecgWave(phase, intrinsic, lead, false, false, beatNo)
+                              assertTrue("Non-finite pseudofusion signal: lead=$lead beat=$beatNo phase=$phase", actual.isFinite())
+                              if (kotlin.math.abs(phase - localSpikePhase) > 0.012f) {
+                                  assertEquals("Pseudofusion must preserve intrinsic QRS: lead=$lead beat=$beatNo phase=$phase", expected, actual, 0.00002f)
+                              }
+                          }
+                          val spikeDelta = ecgWave(localSpikePhase, pseudo, lead, false, false, beatNo) -
+                              ecgWave(localSpikePhase, intrinsic, lead, false, false, beatNo)
+                          assertEquals("Pacing spike should remain visible in $lead", VENTRICULAR_SPIKE_BASE, spikeDelta, 0.0002f)
+                      }
+                  }
+              }
+
+          '''
+          test.write_text(s.replace(marker, addition + marker, 1))
+          (root / "RELEASE_NOTES_1.1.225.md").write_text("""# ECG Simulator 1.1.225 — Pseudofusion pacing
+
+          - Enabled pseudofusion: a ventricular pacing spike appears inside an ongoing intrinsic QRS.
+          - The intrinsic QRS morphology is preserved; no additional paced QRS or paced repolarization pattern is added.
+          - Added regression coverage across all 12 leads, multiple beats and waveform phases.
+          - Other unsupported pacing mechanisms remain disabled.
+          """)
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run tests and build Release APK
+        run: |
+          cd source-project
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+      - name: Verify package, version, tests and checksum
+        run: |
+          APK="source-project/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator' versionCode='335' versionName='1.1.225'"
+          python3 -c 'import glob,xml.etree.ElementTree as E; fs=glob.glob("source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml"); t=[sum(int(E.parse(f).getroot().attrib.get(k,0)) for f in fs) for k in ("tests","failures","errors","skipped")]; print("JUnit:",t); assert t[0]>=354 and t[1:]==[0,0,0]'
+          sha256sum "$APK" > ECG-Simulator-1.1.225-release.apk.sha256
+      - name: Package source project
+        run: cd source-project && zip -qr ../ECG-Simulator-1.1.225-source.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.225-pseudofusion
+          path: |
+            source-project/app/build/outputs/apk/release/app-release.apk
+            ECG-Simulator-1.1.225-source.zip
+            ECG-Simulator-1.1.225-release.apk.sha256
+          retention-days: 30
