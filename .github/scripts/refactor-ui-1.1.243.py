@@ -117,6 +117,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -131,6 +132,8 @@ internal fun EcgInfoDialog(
     scenarioSummary: String,
     running: Boolean,
     simulationTimeMs: Long,
+    infoDialogSection: String,
+    onInfoDialogSectionChange: (String) -> Unit,
     metricCatalogue: List<MainMetric>,
     selectedMetricIds: Set<String>,
     defaultMetricIds: Set<String>,
