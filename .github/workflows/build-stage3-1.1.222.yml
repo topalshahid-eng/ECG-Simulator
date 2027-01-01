@@ -23,7 +23,6 @@ jobs:
           unzip -q /tmp/base/ECG-Simulator-1.1.221-release-source.zip -d source-project
           python3 - <<'PY'
           from pathlib import Path
-          import re
           gradle = Path("source-project/app/build.gradle.kts")
           s = gradle.read_text()
           assert "versionCode = 331" in s and 'versionName = "1.1.221"' in s
@@ -32,31 +31,35 @@ jobs:
           gradle.write_text(s)
           p = Path("source-project/app/src/main/java/com/example/ecgsimulator/EcgWaveformCache.kt")
           s = p.read_text()
-          old = """            if (!profileResolved || currentBeatNo != beatNo) {
-                currentBeatNo = beatNo
-                currentProfile = findProfile(beatNo)
-                // Reuse one exact synthesis context for every sample of this
-                // beat in the frame. The next frame rechecks the cache so a
-                // worker-completed profile is picked up immediately.
-                currentExactContext = if (currentProfile == null) {
-                    EcgBeatContext(settings, lead, ventricularTachycardia, atrialFibrillation, beatNo)
-                } else null
-                profileResolved = true"""
-          new = """            val beatChanged = currentBeatNo != beatNo
-            if (!profileResolved || beatChanged) {
-                currentBeatNo = beatNo
-                currentProfile = findProfile(beatNo)
-                // Keep the exact synthesis context across frame boundaries
-                // while this beat's profile is still being prepared. The cache
-                // is rechecked every frame, so a completed profile is picked
-                // up immediately without retaining a stale miss.
-                currentExactContext = if (currentProfile == null) {
-                    if (beatChanged || currentExactContext == null) {
-                        EcgBeatContext(settings, lead, ventricularTachycardia, atrialFibrillation, beatNo)
-                    } else currentExactContext
-                } else null
-                profileResolved = true"""
-          assert old in s, "Stage 3 patch context did not match the verified production source"
+          old = "\n".join([
+              "            if (!profileResolved || currentBeatNo != beatNo) {",
+              "                currentBeatNo = beatNo",
+              "                currentProfile = findProfile(beatNo)",
+              "                // Reuse one exact synthesis context for every sample of this",
+              "                // beat in the frame. The next frame rechecks the cache so a",
+              "                // worker-completed profile is picked up immediately.",
+              "                currentExactContext = if (currentProfile == null) {",
+              "                    EcgBeatContext(settings, lead, ventricularTachycardia, atrialFibrillation, beatNo)",
+              "                } else null",
+              "                profileResolved = true"
+          ])
+          new = "\n".join([
+              "            val beatChanged = currentBeatNo != beatNo",
+              "            if (!profileResolved || beatChanged) {",
+              "                currentBeatNo = beatNo",
+              "                currentProfile = findProfile(beatNo)",
+              "                // Keep the exact synthesis context across frame boundaries",
+              "                // while this beat's profile is still being prepared. The cache",
+              "                // is rechecked every frame, so a completed profile is picked",
+              "                // up immediately without retaining a stale miss.",
+              "                currentExactContext = if (currentProfile == null) {",
+              "                    if (beatChanged || currentExactContext == null) {",
+              "                        EcgBeatContext(settings, lead, ventricularTachycardia, atrialFibrillation, beatNo)",
+              "                    } else currentExactContext",
+              "                } else null",
+              "                profileResolved = true"
+          ])
+          assert old in s, "Stage 3 patch context did not match verified production source"
           p.write_text(s.replace(old, new, 1))
           PY
       - uses: actions/setup-java@v4
