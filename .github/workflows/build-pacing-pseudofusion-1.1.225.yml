@@ -41,6 +41,16 @@ jobs:
           new = '"Стимуляция с захватом (capture)", "Стимуляция без захвата (non-capture)", "Стимуляция с псевдофузией", "Стимуляция с failure to capture",'
           assert old in s
           adapters.write_text(s.replace(old, new, 1))
+          timing = root / "app/src/main/java/com/example/ecgsimulator/EcgRhythmTiming.kt"
+          s = timing.read_text()
+          old = '    val dualScenario = settings.rhythm == EcgRhythmKeys.DUAL_CHAMBER_PACING || independent\\n    val fault = if (independent) canonicalPacingFaultMode(settings.scenarioPacing) ?: settings.rhythm else settings.rhythm\\n    val ventricularPaced = settings.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||'
+          new = '    val dualScenario = settings.rhythm == EcgRhythmKeys.DUAL_CHAMBER_PACING || independent\\n    val fault = if (independent) canonicalPacingFaultMode(settings.scenarioPacing) ?: settings.rhythm else settings.rhythm\\n    val pseudofusion = independent && settings.scenarioPacing == "Стимуляция с псевдофузией"\\n    val ventricularPaced = !pseudofusion && (settings.rhythm == EcgRhythmKeys.VENTRICULAR_PACING ||'
+          assert old in s
+          s = s.replace(old, new, 1)
+          old = '        (dualScenario && mode in PACING_VENTRICULAR_MODES) || (independent && fault in PACING_FAULT_RHYTHMS)\\n    val dualPaced = dualScenario && mode in PACING_DUAL_MODES'
+          new = '        (dualScenario && mode in PACING_VENTRICULAR_MODES) || (independent && fault in PACING_FAULT_RHYTHMS))\\n    val dualPaced = !pseudofusion && dualScenario && mode in PACING_DUAL_MODES'
+          assert old in s
+          timing.write_text(s.replace(old, new, 1))
           waveform = root / "app/src/main/java/com/example/ecgsimulator/EcgWaveform.kt"
           s = waveform.read_text()
           old = '    val pacingFaultMode = if (independentPacing) canonicalPacingFaultMode(s.scenarioPacing) ?: s.rhythm else s.rhythm\n'
