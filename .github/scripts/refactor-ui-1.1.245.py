@@ -87,6 +87,8 @@ tv_component = """package com.example.ecgsimulator
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -265,6 +267,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -446,11 +449,7 @@ internal fun EcgTvDisplayUpdate(
 }
 """
 
-# Remove now-extracted warning local state and text.
-source = source.replace('var showStartupWarning by rememberSaveable { mutableStateOf(true) }\n', '')
-warning_line = next((line for line in source.splitlines(True) if line.startswith("val startupWarning = tr(")), "")
-if warning_line:
-    source = source.replace(warning_line, "")
+# Keep warning visibility state in the screen; the extracted dialog receives it.
 ui.write_text(source)
 
 for name, content in {
