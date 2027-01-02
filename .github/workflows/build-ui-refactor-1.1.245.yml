@@ -24,8 +24,7 @@ jobs:
       - name: Extract focused UI components
         run: |
           python3 .github/scripts/refactor-ui-1.1.245.py
-          test "$(wc -l < source-project/app/src/main/java/com/example/ecgsimulator/EcgUi.kt)" -le 500
-          find source-project/app/src/main/java -name '*.kt' -print0 | xargs -0 awk 'FNR==1{n=0} {n++} END{if(n>500) {print FILENAME ": " n " lines"; bad=1}} END{if(bad) exit 1}'
+          python3 -c 'from pathlib import Path; fs=list(Path("source-project/app/src/main/java").rglob("*.kt")); bad=[(str(p),len(p.read_text().splitlines())) for p in fs if len(p.read_text().splitlines())>500]; [print(f"{p}: {n} lines") for p,n in bad]; print(f"Checked {len(fs)} Kotlin files"); assert not bad'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
