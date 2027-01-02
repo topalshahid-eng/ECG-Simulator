@@ -93,8 +93,8 @@ val ectopicMorphology = ecgEctopicMorphology(
 val ventricularParasystoleQrs = ectopicMorphology.ventricularQrs
 val atrialParasystoleQrs = ectopicMorphology.atrialQrs
 """
-source = source[:qrs_start] + qrs_call + source[qrs_end:]
 source = source[:t_start] + source[t_end:]
+source = source[:qrs_start] + qrs_call + source[qrs_end:]
 source = source.replace(
     "val repolarization = calciumAdjustedT * tLeadScale(lead) * specialTPolarity * pacedRepolarizationFactor\n",
     "val repolarization = calciumAdjustedT * tLeadScale(lead) * specialTPolarity * pacedRepolarizationFactor\n"
