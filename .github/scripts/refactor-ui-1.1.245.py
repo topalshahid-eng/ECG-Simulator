@@ -450,6 +450,8 @@ internal fun EcgTvDisplayUpdate(
 """
 
 # Keep warning visibility state in the screen; the extracted dialog receives it.
+while '\n\n\n' in source:
+    source = source.replace('\n\n\n', '\n\n')
 ui.write_text(source)
 
 for name, content in {
