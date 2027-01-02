@@ -26,7 +26,7 @@ if anchor not in source:
     raise SystemExit('Localization insertion anchor missing')
 if '"Сбросить параметры" to listOf(' not in source:
     additions = ''.join(f'        "{ru}" to listOf("{en}", "{az}", "{ka}"),\n' for ru, en, az, ka in entries)
-    source = source.replace(anchor, anchor + ',' + chr(10) + additions)
+    source = source.replace(anchor, anchor + ',' + '\\n' + additions)
 localization.write_text(source, encoding='utf-8')
 
 test_file = root / 'app/src/test/java/com/example/ecgsimulator/EcgLocalizationCompletenessTest.kt'
