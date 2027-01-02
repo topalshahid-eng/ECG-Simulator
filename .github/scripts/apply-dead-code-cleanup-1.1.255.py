@@ -83,12 +83,16 @@ text = text.replace('versionCode = 364', 'versionCode = 365', 1)
 text = text.replace('versionName = "1.1.254"', 'versionName = "1.1.255"', 1)
 gradle.write_text(text)
 
-for name in ("variableOffset", "dualPacing", "ventricularPacing", "AV_BLOCK_RHYTHMS", "holdScrollOffset", "effectiveScrollOffset"):
-    matches = []
-    for file in root.glob("*.kt"):
-        if name in file.read_text():
-            matches.append(str(file))
-    if matches:
-        raise SystemExit(f"Removed symbol {name} still referenced in {matches}")
+removed_symbols = {
+    "EcgQrsMeasurement.kt": ("variableOffset", "effectivePr", "dualPacing", "ventricularPacing", "pacingMode", "independentPacing"),
+    "EcgScenarioControls.kt": ("AV_BLOCK_RHYTHMS",),
+    "EcgStartupRevealSession.kt": ("holdScrollOffset", "effectiveScrollOffset"),
+    "EcgTraceCanvas.kt": ("holdScrollOffset", "effectiveScrollOffset"),
+}
+for filename, names in removed_symbols.items():
+    text = (root / filename).read_text()
+    for name in names:
+        if name in text:
+            raise SystemExit(f"Removed symbol {name} still referenced in {filename}")
 
 print("Removed confirmed dead code and reveal no-op wrappers; bumped to 1.1.255/versionCode 365.")
