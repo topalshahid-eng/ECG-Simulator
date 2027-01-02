@@ -324,6 +324,7 @@ for name, content in {
     "EcgStartupWarningDialog.kt": startup_component,
     "EcgExpandedLeadView.kt": expanded_component,
     "EcgScenarioSummary.kt": summary_component,
+    "EcgUiLifecyclePersistence.kt": persistence_component,
 }.items():
     path = ROOT / name
     if path.exists(): raise SystemExit(f"{name} already exists")
@@ -337,6 +338,6 @@ gradle.write_text(build.replace("versionCode = 354", "versionCode = 355").replac
     'versionName = "1.1.244"', 'versionName = "1.1.245"'
 ))
 print("EcgUi.kt:", len(source.splitlines()), "lines")
-for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt"):
+for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt"):
     p = ROOT / name
     print(name, len(p.read_text().splitlines()), "lines")
