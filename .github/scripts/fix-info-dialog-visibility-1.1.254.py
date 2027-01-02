@@ -15,9 +15,7 @@ call = """                EcgInfoDialog(
 """
 if ui.count(call) != 1:
     raise SystemExit("Expected exactly one EcgInfoDialog call")
-ui = ui.replace(call, """                EcgInfoDialog(
-                    visible = showPatternTeachingDialog,
-                    settings = settings,
+ui = ui.replace(call, """                EcgInfoDialog(visible = showPatternTeachingDialog, settings = settings,
 """, 1)
 UI.write_text(ui)
 
