@@ -155,8 +155,8 @@ if source.count(anchor) != 1:
 source = source.replace(anchor, anchor + '    val scenarioPacing = s.scenarioPacing?.legacyLabel.orEmpty()\n', 1)
 source = source.replace('canonicalPacingFaultMode(s.scenarioPacing)', 'canonicalPacingFaultMode(scenarioPacing)')
 source = source.replace('s.scenarioPacing == "', 'scenarioPacing == "')
-if 's.scenarioPacing' in source:
-    raise SystemExit("Raw scenarioPacing reference remains in EcgWaveform.kt")
+if 's.scenarioPacing ==' in source or 'canonicalPacingFaultMode(s.scenarioPacing)' in source:
+    raise SystemExit("Raw String pacing comparison remains in EcgWaveform.kt")
 waveform.write_text(source)
 
 timing = BASE / "EcgRhythmTiming.kt"
