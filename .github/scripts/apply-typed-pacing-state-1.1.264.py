@@ -60,7 +60,7 @@ replace_once(
     "saved-state pacing encoding",
 )
 replace_once(
-    models,
+    typed_state,
     '        group == EcgScenarioGroupId.AXIS || group == EcgScenarioGroupId.MORPHOLOGY ||\n'
     '        group == EcgScenarioGroupId.ELECTROLYTE\n'
     '    ) {',
@@ -70,7 +70,7 @@ replace_once(
     "typed first six scenario group accessor guard",
 )
 replace_once(
-    models,
+    typed_state,
     '            EcgScenarioGroupId.MORPHOLOGY -> scenarioMorphology\n'
     '            else -> scenarioElectrolyte',
     '            EcgScenarioGroupId.MORPHOLOGY -> scenarioMorphology\n'
