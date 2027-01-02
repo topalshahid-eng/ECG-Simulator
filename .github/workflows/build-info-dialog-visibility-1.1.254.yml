@@ -1,3 +1,4 @@
+# Re-run after consolidating the visibility argument onto the call line.
 # Re-run after correcting the source matcher for the visibility argument.
 # Re-run after compacting the visibility argument to preserve the 500-line UI limit.
 name: ECG Simulator 1.1.254 Info Dialog Visibility Fix
