@@ -52,7 +52,7 @@ replace_once(
     '        val typed = if (group == EcgScenarioGroupId.RHYTHM) scenarioRhythm else scenarioConduction\n'
     '        return typed ?: EcgScenarioOptionId.fromLegacy(group, scenarioSelections(this).getOrNull(group.legacyIndex))\n'
     '    }',
-    '    if (group in setOf(EcgScenarioGroupId.RHYTHM, EcgScenarioGroupId.CONDUCTION, EcgScenarioGroupId.AXIS)) {\n'
+    '    if (group == EcgScenarioGroupId.RHYTHM || group == EcgScenarioGroupId.CONDUCTION || group == EcgScenarioGroupId.AXIS) {\n'
     '        val typed = when (group) {\n'
     '            EcgScenarioGroupId.RHYTHM -> scenarioRhythm\n'
     '            EcgScenarioGroupId.CONDUCTION -> scenarioConduction\n'
