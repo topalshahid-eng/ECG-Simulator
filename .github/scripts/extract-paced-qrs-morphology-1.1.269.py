@@ -14,7 +14,7 @@ old = """    val pacedQrsMorphology = if (ventricularPacingWasRequired && ventri
     } else 0f
 """
 new = """    val pacedQrsMorphology = if (ventricularPacingWasRequired && ventricularOutputAdequate) {
-        ecgPacedQrsMorphology(lead, pacedMorphCenter, pacedWidthScale)
+        ecgPacedQrsMorphology(lead, p, pacedMorphCenter, pacedWidthScale)
     } else 0f
 """
 if old not in source:
@@ -30,9 +30,9 @@ helper.write_text("""package com.example.ecgsimulator
 import kotlin.math.exp
 
 // Lead-specific schematic morphology for a captured ventricular-paced complex.
-internal fun ecgPacedQrsMorphology(lead: String, center: Float, widthScale: Float): Float {
+internal fun ecgPacedQrsMorphology(lead: String, sample: Float, center: Float, widthScale: Float): Float {
     fun gaussian(peak: Float, width: Float, amplitude: Float): Float {
-        val distance = (center - peak) / width
+        val distance = (sample - peak) / width
         return amplitude * exp(-0.5f * distance * distance)
     }
     return when {
@@ -58,19 +58,19 @@ import org.junit.Test
 class EcgPacedQrsMorphologyTest {
     @Test
     fun rightPrecordialLeadsHaveNegativeDominantPacedComplex() {
-        assertEquals(-1.08f, ecgPacedQrsMorphology("V1", 0.5f, 1f), 0.00001f)
-        assertEquals(-1.08f, ecgPacedQrsMorphology("V2", 0.5f, 1f), 0.00001f)
+        assertEquals(-0.89161015f, ecgPacedQrsMorphology("V1", 0.5f, 0.5f, 1f), 0.00001f)
+        assertEquals(-1.08f, ecgPacedQrsMorphology("V2", 0.5f, 0.5f, 1f), 0.00001f)
     }
 
     @Test
     fun lateralLeadsHaveBroadPositiveDominantPacedComplex() {
-        assertEquals(0.87f, ecgPacedQrsMorphology("V5", 0.5f, 1f), 0.00001f)
-        assertEquals(0.87f, ecgPacedQrsMorphology("I", 0.5f, 1f), 0.00001f)
+        assertEquals(0.99156255f, ecgPacedQrsMorphology("V5", 0.5f, 0.5f, 1f), 0.00001f)
+        assertEquals(0.87f, ecgPacedQrsMorphology("I", 0.5f, 0.5f, 1f), 0.00001f)
     }
 
     @Test
     fun otherLeadsRetainIntermediatePacedComplex() {
-        assertEquals(0.33f, ecgPacedQrsMorphology("II", 0.5f, 1f), 0.00001f)
+        assertEquals(0.5461113f, ecgPacedQrsMorphology("II", 0.5f, 0.5f, 1f), 0.00001f)
     }
 }
 """, encoding="utf-8")
