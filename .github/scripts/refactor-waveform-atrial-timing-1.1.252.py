@@ -1,22 +1,43 @@
 from pathlib import Path
+import re
 
 ROOT = Path("source-project/app/src/main/java/com/example/ecgsimulator")
 waveform = ROOT / "EcgWaveform.kt"
 source = waveform.read_text()
-start_marker = "    val effectivePr = when {"
-end_marker = "    val pWave = ecgAtrialPWave("
-start = source.index(start_marker)
-end = source.index(end_marker, start)
-block = source[start:end]
+original = source
 
-required = [
-    'val completeBlockAtrialPhase = if (completeBlock)',
-    'val pCenter = when {',
-    's.effectiveConduction() == EcgRhythmKeys.MOBITZ_I'
-]
-for marker in required:
-    if marker not in block:
-        raise SystemExit(f"Missing atrial timing component: {marker}")
+def span(start_marker, end_marker):
+    start = original.index(start_marker)
+    end = original.index(end_marker, start)
+    return original[start:end], start, end
+
+pr, pr_start, pr_end = span(
+    "    // In complete AV block, atrial activity is independent of the ventricular cycle.",
+    "    val flutter = s.rhythm == EcgRhythmKeys.ATRIAL_FLUTTER"
+)
+flutter, flutter_start, flutter_end = span(
+    "    val flutter = s.rhythm == EcgRhythmKeys.ATRIAL_FLUTTER",
+    "    val ventricularEctopicRhythm ="
+)
+atrial_flags, flags_start, flags_end = span(
+    "    val atrialEctopicRhythm =",
+    "    val pacingFaultMode ="
+)
+atrial_timing, timing_start, timing_end = span(
+    "    val variableAtrialFocus = multifocalAtrialTachycardia || wanderingAtrialPacemaker",
+    "    val pWave = ecgAtrialPWave("
+)
+
+for start, end in sorted([
+    (pr_start, pr_end),
+    (flutter_start, flutter_end),
+    (flags_start, flags_end),
+    (timing_start, timing_end)
+], reverse=True):
+    source = source[:start] + source[end:]
+
+pr = pr.replace("wenckebach?.prMs", "wenckebachPr")
+pr = pr.replace("mobitzIIConduction?.prMs", "mobitzIIPr")
 
 helper_path = ROOT / "EcgAtrialWaveform.kt"
 helper_source = helper_path.read_text()
@@ -24,65 +45,74 @@ if "internal fun ecgAtrialTiming(" in helper_source:
     raise SystemExit("Atrial timing helper already exists")
 
 helper = """
-
-/** Beat-level atrial timing decisions shared by the P-wave synthesizer. */
+ 
+/** Beat-level atrial activation timing, independent from ventricular morphology. */
 internal data class EcgAtrialTiming(
     val effectivePr: Float,
     val flutter: Boolean,
     val junctionalRhythm: Boolean,
-    val ventricularEctopicRhythm: Boolean,
     val atrialEctopicRhythm: Boolean,
     val atrialTachycardia: Boolean,
+    val variableAtrialFocus: Boolean,
+    val atrialMorphology: Int,
     val atrialTachy2to1: Boolean,
     val avnrt: Boolean,
     val avrt: Boolean,
-    val atrialMorphology: Int,
-    val variableAtrialFocus: Boolean,
+    val antidromicAvrt: Boolean,
     val completeBlockAtrialRate: Float,
     val completeBlockAtrialPhase: Float,
     val pCenter: Float
 )
 
-/**
- * Resolves atrial timing for one cardiac cycle. The original branch order and
- * Float expressions are retained; only ownership moves out of the renderer.
- */
 internal fun ecgAtrialTiming(
     s: EcgSettings,
     context: EcgBeatContext,
-    rrMs: Float,
     beatNo: Int,
+    rrMs: Float,
+    p: Float,
+    effectiveRate: Float,
     completeBlock: Boolean,
-    effectiveRate: Float
+    pac: Boolean,
+    atrialPaced: Boolean,
+    dualPaced: Boolean,
+    wenckebachPr: Float?,
+    mobitzIIPr: Float?,
+    electrolyteFinding: String
 ): EcgAtrialTiming {
-${block}    return EcgAtrialTiming(
-        effectivePr, flutter, junctionalRhythm, ventricularEctopicRhythm,
-        atrialEctopicRhythm, atrialTachycardia, atrialTachy2to1,
-        avnrt, avrt, atrialMorphology, variableAtrialFocus,
-        completeBlockAtrialRate, completeBlockAtrialPhase, pCenter
+"""
+helper += pr + flutter + atrial_flags + atrial_timing
+helper += """
+    return EcgAtrialTiming(
+        effectivePr, flutter, junctionalRhythm, atrialEctopicRhythm, atrialTachycardia,
+        variableAtrialFocus, atrialMorphology, atrialTachy2to1, avnrt, avrt,
+        antidromicAvrt, completeBlockAtrialRate, completeBlockAtrialPhase, pCenter
     )
 }
 """
 helper_source += helper
 helper_path.write_text(helper_source)
 
-replacement = """    val atrialTiming = ecgAtrialTiming(s, context, rrMs, beatNo, completeBlock, effectiveRate)
-    val effectivePr = atrialTiming.effectivePr
-    val flutter = atrialTiming.flutter
-    val junctionalRhythm = atrialTiming.junctionalRhythm
-    val ventricularEctopicRhythm = atrialTiming.ventricularEctopicRhythm
-    val atrialEctopicRhythm = atrialTiming.atrialEctopicRhythm
-    val atrialTachycardia = atrialTiming.atrialTachycardia
-    val atrialTachy2to1 = atrialTiming.atrialTachy2to1
-    val avnrt = atrialTiming.avnrt
-    val avrt = atrialTiming.avrt
-    val atrialMorphology = atrialTiming.atrialMorphology
-    val variableAtrialFocus = atrialTiming.variableAtrialFocus
-    val completeBlockAtrialRate = atrialTiming.completeBlockAtrialRate
-    val completeBlockAtrialPhase = atrialTiming.completeBlockAtrialPhase
-    val pCenter = atrialTiming.pCenter
+call = """    val atrialTiming = ecgAtrialTiming(
+        s, context, beatNo, rrMs, p, effectiveRate, completeBlock, pac, atrialPaced, dualPaced,
+        wenckebach?.prMs, mobitzIIConduction?.prMs, electrolyteFinding
+    )
 """
-source = source[:start] + replacement + source[end:]
+needle = '    val tricyclicOverdose = electrolyteFinding == "Отравление трициклическими антидепрессантами"'
+if needle not in source:
+    raise SystemExit("Could not locate atrial timing insertion point")
+source = source.replace(needle, call + needle, 1)
+
+# Consume the typed result directly; avoid a parallel set of local aliases.
+call_end = source.index("    val tricyclicOverdose =")
+head, tail = source[:call_end], source[call_end:]
+for name in [
+    "effectivePr", "flutter", "junctionalRhythm", "atrialEctopicRhythm",
+    "atrialTachycardia", "variableAtrialFocus", "atrialMorphology",
+    "atrialTachy2to1", "avnrt", "avrt", "antidromicAvrt",
+    "completeBlockAtrialRate", "completeBlockAtrialPhase", "pCenter"
+]:
+    tail = re.sub(rf"(?<![.\\w]){name}\\b", f"atrialTiming.{name}", tail)
+source = head + tail
 waveform.write_text(source)
 
 gradle = Path("source-project/app/build.gradle.kts")
