@@ -21,6 +21,7 @@ jobs:
         run: |
           gh run download 53253125914 -R ${{ github.repository }} -n ECG-Simulator-1.1.251-qrs-morphology -D /tmp/base
           unzip -oq /tmp/base/ECG-Simulator-1.1.251-source.zip -d source-project
+      # Rebuild after correcting the atrial timing reference rewrite.
       - name: Extract atrial timing domain
         run: |
           python3 .github/scripts/refactor-waveform-atrial-timing-1.1.252.py
