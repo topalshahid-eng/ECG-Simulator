@@ -35,7 +35,11 @@ internal data class EcgQrsMorphology(
     val avnrtPseudoR: Float,
     val terminalS: Float,
     val lateralNotch: Float,
-    val deltaWave: Float
+    val deltaWave: Float,
+    val qWidth: Float,
+    val qAmplitude: Float,
+    val rAmplitude: Float,
+    val sAmplitude: Float
 )
 
 /**
@@ -69,7 +73,10 @@ internal fun ecgQrsMorphology(
     ventricularPaced: Boolean,
     dualPaced: Boolean,
     pacingFault: Boolean,
-    avnrt: Boolean
+    avnrt: Boolean,
+    tricyclicOverdose: Boolean,
+    lvh: Boolean,
+    rvh: Boolean
 ): EcgQrsMorphology {
     fun gaussian(center: Float, width: Float, height: Float): Float {
         val d = (p - center) / width
@@ -79,7 +86,8 @@ internal fun ecgQrsMorphology(
 helper += block
 helper += """    return EcgQrsMorphology(
         q, r, rUpstrokeShoulder, rDownstrokeShoulder, waveS,
-        rPrime, avnrtPseudoR, terminalS, lateralNotch, deltaWave
+        rPrime, avnrtPseudoR, terminalS, lateralNotch, deltaWave,
+        qWidth, qAmplitude, rAmplitude, sAmp
     )
 }
 """
@@ -93,7 +101,7 @@ call = """    val qrsMorphology = ecgQrsMorphology(
         qrsCenter, qrsWidth, fascicular, isAnterior, isInferior, isLateral,
         isV1V2, isPosterior, isRightVentricular, posteriorReciprocal, pvc,
         vt, lbbb, rbbb, preexcitedWideQrs, nonspecificIvcd, ventricularPaced,
-        dualPaced, pacingFault, avnrt
+        dualPaced, pacingFault, avnrt, tricyclicOverdose, lvh, rvh
     )
     val q = qrsMorphology.q
     val r = qrsMorphology.r
@@ -105,6 +113,10 @@ call = """    val qrsMorphology = ecgQrsMorphology(
     val terminalS = qrsMorphology.terminalS
     val lateralNotch = qrsMorphology.lateralNotch
     val deltaWave = qrsMorphology.deltaWave
+    val qWidth = qrsMorphology.qWidth
+    val qAmplitude = qrsMorphology.qAmplitude
+    val rAmplitude = qrsMorphology.rAmplitude
+    val sAmp = qrsMorphology.sAmplitude
 """
 source = source[:start] + call + source[end:]
 waveform.write_text(source)
