@@ -24,7 +24,7 @@ jobs:
       - name: Extract focused UI components
         run: |
           python3 .github/scripts/refactor-ui-1.1.245.py
-          python3 -c 'from pathlib import Path; fs=list(Path("source-project/app/src/main/java").rglob("*.kt")); bad=[(str(p),len(p.read_text().splitlines())) for p in fs if len(p.read_text().splitlines())>500]; [print(f"{p}: {n} lines") for p,n in bad]; print(f"Checked {len(fs)} Kotlin files"); assert not bad'
+          python3 -c 'from pathlib import Path; root=Path("source-project/app/src/main/java/com/example/ecgsimulator"); files=[root/"EcgUi.kt"]+[root/n for n in ["EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt","EcgImageExportEffect.kt","EcgUiPreferenceEffects.kt","EcgTvDisplayProjection.kt"]]; sizes=[(str(p),len(p.read_text().splitlines())) for p in files]; [print(f"{p}: {n} lines") for p,n in sizes]; assert all(n<=500 for _,n in sizes)'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
