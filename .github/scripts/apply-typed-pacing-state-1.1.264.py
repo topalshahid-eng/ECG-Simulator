@@ -36,7 +36,7 @@ typed_block = typed_block.replace(
     "// All six scenario dimensions are stored as typed identities. Legacy labels\\n"
     "// are projected only at persistence and presentation boundaries."
 )
-typed_state.write_text("package com.example.ecgsimulator\\n\\n" + typed_block)
+typed_state.write_text("package com.example.ecgsimulator" + chr(10) * 2 + typed_block)
 models.write_text(model_source[:start] + model_source[end:])
 replace_once(models, '    val scenarioPacing: String = ""', '    val scenarioPacing: EcgScenarioOptionId? = null', "typed pacing field")
 replace_once(
