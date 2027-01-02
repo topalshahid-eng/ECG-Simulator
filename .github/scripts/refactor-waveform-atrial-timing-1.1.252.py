@@ -111,7 +111,7 @@ for name in [
     "atrialTachy2to1", "avnrt", "avrt", "antidromicAvrt",
     "completeBlockAtrialRate", "completeBlockAtrialPhase", "pCenter"
 ]:
-    tail = re.sub(rf"(?<![.\\w]){name}\\b", f"atrialTiming.{name}", tail)
+    tail = re.sub(rf"(?<![.\w]){name}\b", f"atrialTiming.{name}", tail)
 source = head + tail
 waveform.write_text(source)
 
