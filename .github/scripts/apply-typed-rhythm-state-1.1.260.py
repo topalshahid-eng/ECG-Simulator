@@ -22,6 +22,18 @@ replace_once(
 replace_once(models, '    val scenarioRhythm: String = "",', '    val scenarioRhythm: EcgScenarioOptionId? = null,', "typed rhythm field")
 replace_once(
     models,
+    '        rhythm = rhythm.takeIf { it in supportedRhythms } ?: EcgRhythmKeys.SINUS,',
+    '        rhythm = rhythm.takeIf { it in supportedRhythms } ?: EcgRhythmKeys.SINUS,\n        scenarioRhythm = scenarioRhythm?.takeIf { it.group == EcgScenarioGroupId.RHYTHM },',
+    "typed rhythm group normalization",
+)
+replace_once(
+    models,
+    '// Typed read-only view over the legacy scenario fields. The saved String\n// contract remains unchanged while engine call sites migrate incrementally.',
+    '// Rhythm selection is now a typed identity; the remaining five dimensions\n// are migrated independently to avoid a risky all-at-once state rewrite.',
+    "typed state architecture comment",
+)
+replace_once(
+    models,
     '    val selected = scenarioRhythm.removeSuffix("*").ifBlank { rhythm }',
     '    val selected = scenarioRhythm?.legacyLabel?.ifBlank { rhythm } ?: rhythm',
     "typed rhythm accessor",
