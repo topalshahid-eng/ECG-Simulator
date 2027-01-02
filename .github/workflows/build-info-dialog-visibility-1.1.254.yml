@@ -28,9 +28,12 @@ jobs:
           from pathlib import Path
           root=Path("source-project/app/src/main/java/com/example/ecgsimulator")
           ui=root/"EcgUi.kt"
-          lines=len(ui.read_text().splitlines())
-          print("EcgUi.kt:", lines, "lines")
-          assert lines <= 500
+          dialog=root/"EcgInfoDialog.kt"
+          print("EcgUi.kt:", len(ui.read_text().splitlines()), "lines")
+          print("EcgInfoDialog.kt:", len(dialog.read_text().splitlines()), "lines")
+          assert len(ui.read_text().splitlines()) <= 500
+          assert len(dialog.read_text().splitlines()) <= 500
+          assert "if (!visible) return" in dialog.read_text()
           PY
       - name: Enforce 500-line Kotlin limit
         run: |
