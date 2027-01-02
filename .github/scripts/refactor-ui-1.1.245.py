@@ -312,6 +312,85 @@ internal fun EcgUiLifecyclePersistence(
 }
 """
 
+# Extract presentation preference writes from the root screen.
+prefs_start = source.index("    LaunchedEffect(tvSelectedLead) { preferenceStore.writeTvSelectedLead(tvSelectedLead) }")
+prefs_last = "    LaunchedEffect(selectedLead) { preferenceStore.writeSelectedLead(selectedLead) }"
+prefs_end = source.index(prefs_last, prefs_start) + len(prefs_last)
+source = source[:prefs_start] + """    EcgUiPreferenceEffects(
+        preferenceStore = preferenceStore,
+        tvSelectedLead = tvSelectedLead,
+        tvShowAllLeads = tvShowAllLeads,
+        tvSelectedLocalizationId = tvSelectedLocalizationId,
+        running = running,
+        tvMode = tvMode,
+        displayStyle = displayStyle,
+        selectedLead = selectedLead
+    )
+""" + source[prefs_end:]
+
+# Extract the delayed image-export effect.
+export_start = source.index("    val saveEcgImage = {")
+export_effect_start = source.index("    LaunchedEffect(exportingPhoto) {", export_start)
+export_open = source.index("{", export_effect_start)
+export_end = block_end(source, export_open) + 1
+source = source[:export_start] + """    EcgImageExportEffect(
+        exportingPhoto = exportingPhoto,
+        onExportFinished = { exportingPhoto = false },
+        saveEcgImage = {
+            exportEcgImage(context, composeView, screenshotTop, screenshotBottom, language)
+        }
+    )
+""" + source[export_end:]
+image_export_component = """package com.example.ecgsimulator
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun EcgImageExportEffect(
+    exportingPhoto: Boolean,
+    onExportFinished: () -> Unit,
+    saveEcgImage: () -> Unit
+) {
+    LaunchedEffect(exportingPhoto) {
+        if (exportingPhoto) {
+            delay(120)
+            try {
+                saveEcgImage()
+            } finally {
+                onExportFinished()
+            }
+        }
+    }
+}
+"""
+preference_effect_component = """package com.example.ecgsimulator
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+
+@Composable
+internal fun EcgUiPreferenceEffects(
+    preferenceStore: EcgUiPreferenceStore,
+    tvSelectedLead: String,
+    tvShowAllLeads: Boolean,
+    tvSelectedLocalizationId: String,
+    running: Boolean,
+    tvMode: Boolean,
+    displayStyle: DisplayStyle,
+    selectedLead: String
+) {
+    LaunchedEffect(tvSelectedLead) { preferenceStore.writeTvSelectedLead(tvSelectedLead) }
+    LaunchedEffect(tvShowAllLeads) { preferenceStore.writeTvShowAllLeads(tvShowAllLeads) }
+    LaunchedEffect(tvSelectedLocalizationId) { preferenceStore.writeTvLocalizationId(tvSelectedLocalizationId) }
+    LaunchedEffect(running) { preferenceStore.writeRunning(running) }
+    LaunchedEffect(tvMode) { preferenceStore.writeTvMode(tvMode) }
+    LaunchedEffect(displayStyle) { preferenceStore.writeDisplayStyle(displayStyle) }
+    LaunchedEffect(selectedLead) { preferenceStore.writeSelectedLead(selectedLead) }
+}
+"""
+
 # Remove now-extracted warning local state and text.
 source = source.replace('var showStartupWarning by rememberSaveable { mutableStateOf(true) }\n', '')
 warning_line = next((line for line in source.splitlines(True) if line.startswith("val startupWarning = tr(")), "")
@@ -325,6 +404,8 @@ for name, content in {
     "EcgExpandedLeadView.kt": expanded_component,
     "EcgScenarioSummary.kt": summary_component,
     "EcgUiLifecyclePersistence.kt": persistence_component,
+    "EcgImageExportEffect.kt": image_export_component,
+    "EcgUiPreferenceEffects.kt": preference_effect_component,
 }.items():
     path = ROOT / name
     if path.exists(): raise SystemExit(f"{name} already exists")
@@ -338,6 +419,6 @@ gradle.write_text(build.replace("versionCode = 354", "versionCode = 355").replac
     'versionName = "1.1.244"', 'versionName = "1.1.245"'
 ))
 print("EcgUi.kt:", len(source.splitlines()), "lines")
-for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt"):
+for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt","EcgImageExportEffect.kt","EcgUiPreferenceEffects.kt"):
     p = ROOT / name
     print(name, len(p.read_text().splitlines()), "lines")
