@@ -73,6 +73,7 @@ tv_block = extract_if("    if (showTvConnectionDialog) {", """    EcgTvConnectio
         }
     )""")
 tv_body = tv_block[tv_block.index("{") + 1:-1]
+tv_body = tv_body.replace("tvDisplayController.connected", "connected")
 # Keep only the AlertDialog expression; indentation is cosmetic.
 tv_body = tv_body.replace("showTvConnectionDialog = false", "onDismiss()")
 # Replace nested startActivity handler with supplied callback.
@@ -257,9 +258,7 @@ for name, content in {
     if path.exists(): raise SystemExit(f"{name} already exists")
     path.write_text(content)
 
-gradle = ROOT.parents[2] / "build.gradle.kts"
-# ROOT is .../java/com/example/ecgsimulator; app build file is four parents up.
-gradle = ROOT.parents[4] / "build.gradle.kts"
+gradle = ROOT.parents[5] / "build.gradle.kts"
 build = gradle.read_text()
 if 'versionName = "1.1.244"' not in build or "versionCode = 354" not in build:
     raise SystemExit("Unexpected base version; expected 1.1.244/354")
