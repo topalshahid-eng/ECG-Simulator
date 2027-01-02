@@ -3,7 +3,7 @@ from pathlib import Path
 root = Path('source-project')
 localization = root / 'app/src/main/java/com/example/ecgsimulator/EcgLocalization.kt'
 source = localization.read_text(encoding='utf-8')
-anchor = '        "Без дополнительного морфологического шаблона" to listOf("No additional morphology pattern", "Əlavə morfoloji şablon yoxdur", "დამატებითი მორფოლოგიური ნიმუში არ არის"),'
+anchor = '        "Без дополнительного морфологического шаблона" to listOf("No additional morphology pattern", "Əlavə morfoloji şablon yoxdur", "დამატებითი მორფოლოგიური ნიმუში არ არის")'
 entries = [
 ("Сбросить параметры", "Reset parameters", "Parametrləri sıfırla", "პარამეტრების განულება"),
 ("Подключение к телевизору", "Connect to TV", "Televizora qoşulma", "ტელევიზორთან დაკავშირება"),
@@ -26,7 +26,7 @@ if anchor not in source:
     raise SystemExit('Localization insertion anchor missing')
 if '"Сбросить параметры" to listOf(' not in source:
     additions = ''.join(f'        "{ru}" to listOf("{en}", "{az}", "{ka}"),\n' for ru, en, az, ka in entries)
-    source = source.replace(anchor, anchor + additions)
+    source = source.replace(anchor, anchor + ',' + chr(10) + additions)
 localization.write_text(source, encoding='utf-8')
 
 test_file = root / 'app/src/test/java/com/example/ecgsimulator/EcgLocalizationCompletenessTest.kt'
