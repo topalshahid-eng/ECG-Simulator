@@ -393,7 +393,7 @@ internal fun EcgUiPreferenceEffects(
 
 # Extract TV display projection and its small reset/update effects.
 tv_leads_start = source.index("    val tvSelectedLocalizationLeads =")
-tv_leads_end = source.index("\n    LaunchedEffect(tvMode) { if (tvMode) expandedLead = null }", tv_leads_start)
+tv_leads_end = source.index("\n    // Persist infrequently changed presentation state independently of the ECG", tv_leads_start)
 source = source[:tv_leads_start] + """    val tvDisplayLeads = resolveTvDisplayLeads(tvSelectedLocalizationId, tvLeadDisplayMode)
 """ + source[tv_leads_end:]
 reset_marker = "    LaunchedEffect(tvMode) { if (tvMode) expandedLead = null }"
