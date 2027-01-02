@@ -146,15 +146,16 @@ internal fun resolveEcgTraceBeatNumber(
     if (pattern == EcgTraceBeatPattern.RESPIRATORY_SINUS_ARRHYTHMIA) {
         return respiratorySinusArrhythmiaPosition(time).beatNo
     }
-    if (pattern !in setOf(
-            EcgTraceBeatPattern.PVC,
-            EcgTraceBeatPattern.PAC,
-            EcgTraceBeatPattern.BIGEMINY,
-            EcgTraceBeatPattern.TRIGEMINY,
-            EcgTraceBeatPattern.COUPLET,
-            EcgTraceBeatPattern.SHORT_VT
-        )
-    ) return beatNo
+    val hasVariableEctopyTiming = when (pattern) {
+        EcgTraceBeatPattern.PVC,
+        EcgTraceBeatPattern.PAC,
+        EcgTraceBeatPattern.BIGEMINY,
+        EcgTraceBeatPattern.TRIGEMINY,
+        EcgTraceBeatPattern.COUPLET,
+        EcgTraceBeatPattern.SHORT_VT -> true
+        else -> false
+    }
+    if (!hasVariableEctopyTiming) return beatNo
 
     var start = ecgTraceBeatStart(beatNo, pattern).toDouble()
     while (time < start && beatNo > 0) {
