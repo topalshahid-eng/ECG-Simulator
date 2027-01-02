@@ -1,34 +1,62 @@
 from pathlib import Path
 
-ROOT = Path("source-project")
-BASE = ROOT / "app/src/main/java/com/example/ecgsimulator"
-TESTS = ROOT / "app/src/test/java/com/example/ecgsimulator"
-BUILD = ROOT / "app/build.gradle.kts"
+root = Path('source-project')
+localization = root / 'app/src/main/java/com/example/ecgsimulator/EcgLocalization.kt'
+source = localization.read_text(encoding='utf-8')
+anchor = '        "Без дополнительного морфологического шаблона" to listOf("No additional morphology pattern", "Əlavə morfoloji şablon yoxdur", "დამატებითი მორფოლოგიური ნიმუში არ არის"),\\n'
+entries = [
+("Сбросить параметры", "Reset parameters", "Parametrləri sıfırla", "პარამეტრების განულება"),
+("Подключение к телевизору", "Connect to TV", "Televizora qoşulma", "ტელევიზორთან დაკავშირება"),
+("Выберите способ подключения. После подключения вернитесь в ECG Simulator — режим ТВ останется включённым.", "Choose a connection method. After connecting, return to ECG Simulator — TV mode will remain enabled.", "Qoşulma üsulunu seçin. Qoşulduqdan sonra ECG Simulator-a qayıdın — TV rejimi aktiv qalacaq.", "აირჩიეთ დაკავშირების მეთოდი. დაკავშირების შემდეგ დაბრუნდით ECG Simulator-ში — TV რეჟიმი ჩართული დარჩება."),
+("1. Samsung Smart View: откройте панель быстрых настроек телефона и выберите Smart View.", "1. Samsung Smart View: open your phone quick settings and select Smart View.", "1. Samsung Smart View: telefonda sürətli parametrlər panelini açın və Smart View seçin.", "1. Samsung Smart View: გახსენით ტელეფონის სწრაფი პარამეტრები და აირჩიეთ Smart View."),
+("2. Другие телевизоры: откройте настройки трансляции экрана и выберите телевизор.", "2. Other TVs: open screen-casting settings and select your TV.", "2. Digər televizorlar: ekran ötürülməsi parametrlərini açın və televizoru seçin.", "2. სხვა ტელევიზორები: გახსენით ეკრანის ტრანსლაციის პარამეტრები და აირჩიეთ ტელევიზორი."),
+("Настройки трансляции", "Cast settings", "Yayım parametrləri", "ტრანსლაციის პარამეტრები"),
+("Остаться в приложении", "Stay in app", "Tətbiqdə qal", "აპლიკაციაში დარჩენა"),
+("ЭКГ сохранена в галерею", "ECG saved to gallery", "EKQ qalereyada saxlanıldı", "ECG შენახულია გალერეაში"),
+("Не удалось сохранить изображение", "Could not save image", "Şəkli saxlamaq mümkün olmadı", "სურათის შენახვა ვერ მოხერხდა"),
+("Область ЭКГ ещё не готова", "ECG area is not ready yet", "EKQ sahəsi hələ hazır deyil", "ECG-ის არე ჯერ მზად არ არის"),
+("Важное предупреждение", "Important warning", "Vacib xəbərdarlıq", "მნიშვნელოვანი გაფრთხილება"),
+("ЧСС  •  bpm", "HR  •  bpm", "ÜVS  •  bpm", "HR  •  bpm"),
+("Выбор отведений в телевизоре", "TV lead selection", "TV-də aparmaların seçimi", "TV განხრების არჩევა"),
+("Блокады", "Blocks", "Blokadalar", "ბლოკადები"),
+("Сценарии", "Scenarios", "Ssenarilər", "სცენარები"),
+("Двойное нажатие — вернуться к 12 отведениям", "Double-tap to return to the 12 leads", "12 aparmaya qayıtmaq üçün iki dəfə toxunun", "12 განხრაზე დასაბრუნებლად ორჯერ შეეხეთ"),
+]
+if anchor not in source:
+    raise SystemExit('Localization insertion anchor missing')
+if '"Сбросить параметры" to listOf(' not in source:
+    additions = ''.join(f'        "{ru}" to listOf("{en}", "{az}", "{ka}"),\\n' for ru, en, az, ka in entries)
+    source = source.replace(anchor, anchor + additions)
+localization.write_text(source, encoding='utf-8')
 
-selection = BASE / "EcgScenarioSelection.kt"
-source = selection.read_text()
-start = source.index("// Compatibility adapter for older callers and saved-state labels.")
-wrapper = source.index("internal fun applyScenarioSelection(settings: EcgSettings, group: Int, value: String): EcgSettings {", start)
-end = source.index("\n}", wrapper) + 2
-legacy_adapter = source[wrapper:end]
-selection.write_text(source[:start].rstrip() + "\n")
+test_file = root / 'app/src/test/java/com/example/ecgsimulator/EcgLocalizationCompletenessTest.kt'
+test = test_file.read_text(encoding='utf-8')
+method = r'''
+    @Test
+    fun everyDirectTranslationCallSiteHasTranslationsForAllSupportedLanguages() {
+        val sourceRoot = java.nio.file.Paths.get("src/main/java/com/example/ecgsimulator")
+        val pattern = Regex("\\btr\\(\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*,\\s*language\\s*\\)")
+        val phrases = mutableSetOf<String>()
+        java.nio.file.Files.walk(sourceRoot).use { paths ->
+            paths.filter { java.nio.file.Files.isRegularFile(it) && it.toString().endsWith(".kt") }
+                .forEach { path ->
+                    pattern.findAll(java.nio.file.Files.readString(path)).forEach { phrases.add(it.groupValues[1]) }
+                }
+        }
+        val missing = phrases.flatMap { phrase ->
+            listOf("English", "Azərbaycan dili", "ქართული").filter { tr(phrase, it) == phrase }
+                .map { "$it: $phrase" }
+        }.toSet()
+        assertTrue("Untranslated direct tr() call sites: ${missing.joinToString()}", missing.isEmpty())
+    }
+'''
+if 'everyDirectTranslationCallSiteHasTranslationsForAllSupportedLanguages' not in test:
+    test = test.rsplit('}', 1)[0] + method + '\n}\n'
+test_file.write_text(test, encoding='utf-8')
 
-# Keep legacy string setup only as test-fixture convenience. Production callers
-# already use EcgScenarioOptionId and no compatibility adapter ships in the APK.
-test_support = TESTS / "EcgScenarioSelectionTestSupport.kt"
-if test_support.exists():
-    raise SystemExit("Test support file already exists")
-test_support.write_text("""package com.example.ecgsimulator
-
-// Test-only adapter for concise legacy-label fixtures. Production code must
-// select scenarios with EcgScenarioOptionId.
-""" + legacy_adapter + "\n")
-
-build = BUILD.read_text()
-if 'versionCode = 376' not in build or 'versionName = "1.1.266"' not in build:
-    raise SystemExit("Expected source version 1.1.266/376")
-BUILD.write_text(build.replace("versionCode = 376", "versionCode = 377", 1).replace(
-    'versionName = "1.1.266"', 'versionName = "1.1.267"', 1
-))
-
-print("Removed the legacy String/Int selection adapter from production; retained it only in test sources; version 1.1.267/377.")
+gradle = root / 'app/build.gradle.kts'
+gs = gradle.read_text(encoding='utf-8')
+if 'versionCode = 377' not in gs or 'versionName = "1.1.267"' not in gs:
+    raise SystemExit('Expected 1.1.267 version metadata not found')
+gradle.write_text(gs.replace('versionCode = 377', 'versionCode = 378').replace('versionName = "1.1.267"', 'versionName = "1.1.268"'), encoding='utf-8')
+print('Added 16 translations and direct-call-site completeness test; version 1.1.268.')
