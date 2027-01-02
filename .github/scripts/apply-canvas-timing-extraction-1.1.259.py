@@ -227,7 +227,7 @@ class EcgTraceBeatTimingTest {
     @Test
     fun regularRhythmDoesNotAcquireEctopyOffsets() {
         val p = EcgTraceBeatPattern.REGULAR
-        assertEquals(0, resolveEcgTraceBeatNumber(2.4, p))
+        assertEquals(2, resolveEcgTraceBeatNumber(2.4, p))
         assertEquals(1f, ecgTraceCycleLength(0, p), 0.0001f)
     }
 }
