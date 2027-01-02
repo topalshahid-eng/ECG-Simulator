@@ -165,7 +165,7 @@ replace_all(roundtrip, 'scenarioElectrolyte = "Гиперкалиемия — у
 
 cache = TESTS / "EcgWaveformCacheIdentityLifecycleTest.kt"
 replace_all(cache, 'base.copy(scenarioMorphology = "БЛНПГ")', 'base.copy(scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"))', 1)
-replace_all(cache, 'base.copy(scenarioElectrolyte = "Гиперкалиемия")', 'base.copy(scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гиперкалиемия"))', 1)
+replace_all(cache, 'base.copy(scenarioElectrolyte = "Гиперкалиемия")', 'base.copy(scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гиперкалиемия — умеренная"))', 1)
 
 new_test = TESTS / "EcgScenarioMorphologyElectrolyteTypedStateTest.kt"
 if new_test.exists():
