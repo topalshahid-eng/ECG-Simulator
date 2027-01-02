@@ -391,6 +391,61 @@ internal fun EcgUiPreferenceEffects(
 }
 """
 
+# Extract TV display projection and its small reset/update effects.
+tv_leads_start = source.index("    val tvSelectedLocalizationLeads =")
+tv_leads_end = source.index("\n    LaunchedEffect(tvSelectedLead)", tv_leads_start)
+source = source[:tv_leads_start] + """    val tvDisplayLeads = resolveTvDisplayLeads(tvSelectedLocalizationId, tvLeadDisplayMode)
+""" + source[tv_leads_end:]
+reset_marker = "    LaunchedEffect(tvMode) { if (tvMode) expandedLead = null }"
+source = source.replace(reset_marker, "    EcgExpandedLeadReset(tvMode) { expandedLead = null }")
+side_start = source.index("    SideEffect {\n        tvDisplayController.update(")
+side_open = source.index("{", side_start)
+side_end = block_end(source, side_open) + 1
+source = source[:side_start] + """    EcgTvDisplayUpdate(
+        controller = tvDisplayController,
+        tvMode = tvMode,
+        content = TvDisplayContent(settings, running, displayStyle, traceSimulationTimeMs, traceSimulationTimeFractionMs, language),
+        selectedLead = tvSelectedLead,
+        showAllLeads = tvShowAllLeads,
+        displayLeads = tvDisplayLeads
+    )
+""" + source[side_end:]
+tv_projection_component = """package com.example.ecgsimulator
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+
+internal fun resolveTvDisplayLeads(localizationId: String, leadDisplayMode: String): List<String> {
+    val localized = TV_LEAD_LOCALIZATIONS.firstOrNull { it.id == localizationId }?.leads.orEmpty()
+    return when {
+        localized.isNotEmpty() -> localized
+        leadDisplayMode != "standard" -> leadsForDisplayMode(leadDisplayMode)
+        else -> emptyList()
+    }
+}
+
+@Composable
+internal fun EcgExpandedLeadReset(tvMode: Boolean, onReset: () -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(tvMode) {
+        if (tvMode) onReset()
+    }
+}
+
+@Composable
+internal fun EcgTvDisplayUpdate(
+    controller: TvDisplayController,
+    tvMode: Boolean,
+    content: TvDisplayContent,
+    selectedLead: String,
+    showAllLeads: Boolean,
+    displayLeads: List<String>
+) {
+    SideEffect {
+        controller.update(tvMode, content, selectedLead, showAllLeads, displayLeads)
+    }
+}
+"""
+
 # Remove now-extracted warning local state and text.
 source = source.replace('var showStartupWarning by rememberSaveable { mutableStateOf(true) }\n', '')
 warning_line = next((line for line in source.splitlines(True) if line.startswith("val startupWarning = tr(")), "")
@@ -406,6 +461,7 @@ for name, content in {
     "EcgUiLifecyclePersistence.kt": persistence_component,
     "EcgImageExportEffect.kt": image_export_component,
     "EcgUiPreferenceEffects.kt": preference_effect_component,
+    "EcgTvDisplayProjection.kt": tv_projection_component,
 }.items():
     path = ROOT / name
     if path.exists(): raise SystemExit(f"{name} already exists")
@@ -419,6 +475,6 @@ gradle.write_text(build.replace("versionCode = 354", "versionCode = 355").replac
     'versionName = "1.1.244"', 'versionName = "1.1.245"'
 ))
 print("EcgUi.kt:", len(source.splitlines()), "lines")
-for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt","EcgImageExportEffect.kt","EcgUiPreferenceEffects.kt"):
+for name in ("EcgTvConnectionDialog.kt","EcgStartupWarningDialog.kt","EcgExpandedLeadView.kt","EcgScenarioSummary.kt","EcgUiLifecyclePersistence.kt","EcgImageExportEffect.kt","EcgUiPreferenceEffects.kt","EcgTvDisplayProjection.kt"):
     p = ROOT / name
     print(name, len(p.read_text().splitlines()), "lines")
