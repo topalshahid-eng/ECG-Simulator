@@ -149,7 +149,7 @@ replace_once(
 )
 
 ids = TESTS / "EcgScenarioOptionIdTest.kt"
-replace_all(ids, 'scenarioMorphology = "БЛНПГ",', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"),', 1)
+replace_all(ids, 'scenarioMorphology = "БЛНПГ",', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"),', 1)
 replace_all(ids, 'EcgSettings(scenarioMorphology = "БЛНПГ")', 'EcgSettings(scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"))', 1)
 replace_all(ids, 'scenarioMorphology = "ИМпST передний",', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"),', 1)
 replace_all(ids, 'scenarioElectrolyte = "Гипокалиемия",', 'scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гипокалиемия"),', 2)
@@ -164,7 +164,7 @@ replace_all(roundtrip, 'scenarioMorphology = "ИМпST нижний",', 'scenari
 replace_all(roundtrip, 'scenarioElectrolyte = "Гиперкалиемия — умеренная",', 'scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гиперкалиемия — умеренная"),', 1)
 
 cache = TESTS / "EcgWaveformCacheIdentityLifecycleTest.kt"
-replace_all(cache, 'base.copy(scenarioMorphology = "БЛНПГ")', 'base.copy(scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"))', 1)
+replace_all(cache, 'base.copy(scenarioMorphology = "БЛНПГ")', 'base.copy(scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"))', 1)
 replace_all(cache, 'base.copy(scenarioElectrolyte = "Гиперкалиемия")', 'base.copy(scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гиперкалиемия"))', 1)
 
 new_test = TESTS / "EcgScenarioMorphologyElectrolyteTypedStateTest.kt"
@@ -186,8 +186,8 @@ class EcgScenarioMorphologyElectrolyteTypedStateTest {
 
     @Test
     fun legacySavedStateMorphologyAndElectrolyteMigrateToTypedIdentities() {
-        val restored = restoreEcgSettings(legacySavedValues("БЛНПГ", "Гипокалиемия"))
-        assertEquals(EcgScenarioOptionId(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"), restored.scenarioMorphology)
+        val restored = restoreEcgSettings(legacySavedValues("ИМпST передний", "Гипокалиемия"))
+        assertEquals(EcgScenarioOptionId(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"), restored.scenarioMorphology)
         assertEquals(EcgScenarioOptionId(EcgScenarioGroupId.ELECTROLYTE, "Гипокалиемия"), restored.scenarioElectrolyte)
     }
 
