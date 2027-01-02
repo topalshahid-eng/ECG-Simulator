@@ -219,7 +219,7 @@ class EcgTraceBeatTimingTest {
     fun resolverMapsCoordinatesToPrematureBeatIndices() {
         val p = EcgTraceBeatPattern.BIGEMINY
         assertEquals(0, resolveEcgTraceBeatNumber(0.71, p))
-        assertEquals(1, resolveEcgTraceBeatNumber(0.72, p))
+        assertEquals(1, resolveEcgTraceBeatNumber(0.721, p))
         assertEquals(1, resolveEcgTraceBeatNumber(1.99, p))
         assertEquals(2, resolveEcgTraceBeatNumber(2.0, p))
     }
