@@ -1,4 +1,5 @@
 name: ECG Simulator 1.1.269 Paced QRS Morphology Extraction
+# Re-run after preserving sample-phase Gaussian morphology during extraction.
 on:
   push:
     branches: [main]
