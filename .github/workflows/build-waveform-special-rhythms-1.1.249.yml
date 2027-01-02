@@ -6,6 +6,7 @@ on:
       - ".github/workflows/build-waveform-special-rhythms-1.1.249.yml"
       - ".github/scripts/refactor-waveform-special-rhythms-1.1.249.py"
   workflow_dispatch:
+# CI workflow for the isolated special-rhythm waveform domain.
 permissions:
   contents: read
   actions: read
