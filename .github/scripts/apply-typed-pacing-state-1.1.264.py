@@ -30,6 +30,12 @@ end = model_source.index(end_marker, start)
 if typed_state.exists():
     raise SystemExit("EcgScenarioTypedState.kt already exists")
 typed_block = model_source[start:end]
+typed_block = typed_block.replace(
+    "// Rhythm selection is now a typed identity; the remaining five dimensions\\n"
+    "// are migrated independently to avoid a risky all-at-once state rewrite.",
+    "// All six scenario dimensions are stored as typed identities. Legacy labels\\n"
+    "// are projected only at persistence and presentation boundaries."
+)
 typed_state.write_text("package com.example.ecgsimulator\\n\\n" + typed_block)
 models.write_text(model_source[:start] + model_source[end:])
 replace_once(models, '    val scenarioPacing: String = ""', '    val scenarioPacing: EcgScenarioOptionId? = null', "typed pacing field")
