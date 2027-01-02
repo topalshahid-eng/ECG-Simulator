@@ -1,0 +1,68 @@
+name: ECG Simulator 1.1.259 Canvas Timing Extraction
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-canvas-timing-extraction-1.1.259.yml"
+      - ".github/scripts/apply-canvas-timing-extraction-1.1.259.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore CI-verified 1.1.258 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53264775657 -R ${{ github.repository }} -n ECG-Simulator-1.1.258-localization-completeness -D /tmp/base
+          unzip -oq /tmp/base/ECG-Simulator-1.1.258-source.zip -d source-project
+      - name: Extract Canvas timing helpers and add tests
+        run: python3 .github/scripts/apply-canvas-timing-extraction-1.1.259.py
+      - name: Enforce Kotlin file size limit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path("source-project").rglob("*.kt"))
+          oversized = [(str(p), len(p.read_text().splitlines())) for p in files if len(p.read_text().splitlines()) > 500]
+          print(f"Checked {len(files)} Kotlin files")
+          if oversized:
+              print("Oversized Kotlin files:", oversized)
+              raise SystemExit(1)
+          print("All Kotlin files are within the 500-line limit.")
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run unit tests and build release APK
+        run: |
+          cd source-project
+          if ! ./gradlew testDebugUnitTest assembleRelease --no-daemon; then
+            find app/build/test-results/testDebugUnitTest -maxdepth 1 -name 'TEST-*.xml' -print -exec cat {} +
+            exit 1
+          fi
+      - name: Verify package, tests and checksum
+        run: |
+          APK="source-project/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.example.ecgsimulator' versionCode='369' versionName='1.1.259'"
+          python3 -c 'import glob,xml.etree.ElementTree as E; fs=glob.glob("source-project/app/build/test-results/testDebugUnitTest/TEST-*.xml"); t=[sum(int(E.parse(f).getroot().attrib.get(k,0)) for f in fs) for k in ("tests","failures","errors","skipped")]; print("JUnit:",t); assert t[0]>=384 and t[1:]==[0,0,0]'
+          sha256sum "$APK" > ECG-Simulator-1.1.259-release.apk.sha256
+      - name: Package source project
+        run: cd source-project && zip -qr ../ECG-Simulator-1.1.259-source.zip . -x "*/build/*" ".gradle/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECG-Simulator-1.1.259-canvas-timing
+          path: |
+            source-project/app/build/outputs/apk/release/app-release.apk
+            ECG-Simulator-1.1.259-source.zip
+            ECG-Simulator-1.1.259-release.apk.sha256
+          retention-days: 30
