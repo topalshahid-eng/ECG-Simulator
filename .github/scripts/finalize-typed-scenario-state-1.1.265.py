@@ -38,10 +38,6 @@ list_start = source.index("internal fun EcgSettings.selectedScenarioOptionIds():
 list_end = source.index("internal fun EcgSettings.selectedScenarioOptionId(", list_start)
 source = source[:list_start] + source[list_end:]
 
-legacy_start = source.index("private fun EcgSettings.legacyScenarioValue(")
-legacy_end = source.index("internal fun EcgSettings.selectedScenarioOptionId(", legacy_start)
-source = source[:legacy_start] + source[legacy_end:]
-
 accessor_start = source.index("internal fun EcgSettings.selectedScenarioOptionId(")
 accessor_end = source.index("// Named typed view", accessor_start)
 source = source[:accessor_start] + """internal fun EcgSettings.selectedScenarioOptionId(
