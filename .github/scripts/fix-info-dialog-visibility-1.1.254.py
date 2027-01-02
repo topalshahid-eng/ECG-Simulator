@@ -11,7 +11,7 @@ if 'versionName = "1.1.253"' not in build or "versionCode = 363" not in build:
 
 ui = UI.read_text()
 call = """                EcgInfoDialog(
-                    settings = settings,
+                    visible = showPatternTeachingDialog, settings = settings,
 """
 if ui.count(call) != 1:
     raise SystemExit("Expected exactly one EcgInfoDialog call")
