@@ -149,7 +149,7 @@ replace_once(
 
 waveform = BASE / "EcgWaveform.kt"
 source = waveform.read_text()
-anchor = '    val independentPacing = hasIndependentPacingSelection(s)\n'
+anchor = '    val independentPacing = context.independentPacing\n'
 if source.count(anchor) != 1:
     raise SystemExit("Expected unique independent pacing anchor in EcgWaveform.kt")
 source = source.replace(anchor, anchor + '    val scenarioPacing = s.scenarioPacing?.legacyLabel.orEmpty()\n', 1)
