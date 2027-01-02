@@ -40,7 +40,7 @@ method = r'''
         java.nio.file.Files.walk(sourceRoot).use { paths ->
             paths.filter { java.nio.file.Files.isRegularFile(it) && it.toString().endsWith(".kt") }
                 .forEach { path ->
-                    pattern.findAll(java.nio.file.Files.readString(path)).forEach { phrases.add(it.groupValues[1]) }
+                    pattern.findAll(String(java.nio.file.Files.readAllBytes(path), java.nio.charset.StandardCharsets.UTF_8)).forEach { phrases.add(it.groupValues[1]) }
                 }
         }
         val missing = phrases.flatMap { phrase ->
