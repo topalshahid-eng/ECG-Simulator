@@ -150,6 +150,7 @@ replace_once(
 
 ids = TESTS / "EcgScenarioOptionIdTest.kt"
 replace_all(ids, 'scenarioMorphology = "БЛНПГ",', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"),', 1)
+replace_all(ids, 'EcgSettings(scenarioMorphology = "БЛНПГ")', 'EcgSettings(scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "БЛНПГ"))', 1)
 replace_all(ids, 'scenarioMorphology = "ИМпST передний",', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ИМпST передний"),', 1)
 replace_all(ids, 'scenarioElectrolyte = "Гипокалиемия",', 'scenarioElectrolyte = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.ELECTROLYTE, "Гипокалиемия"),', 2)
 replace_all(ids, 'scenarioMorphology = "ГЛЖ"', 'scenarioMorphology = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.MORPHOLOGY, "ГЛЖ")', 1)
