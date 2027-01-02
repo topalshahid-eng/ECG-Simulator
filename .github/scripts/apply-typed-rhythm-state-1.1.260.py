@@ -59,7 +59,7 @@ replace_once(
 replace_once(
     models,
     '    val stored = legacyScenarioValue(group)',
-    '    if (group == EcgScenarioGroupId.RHYTHM) return scenarioRhythm\n    val stored = legacyScenarioValue(group)',
+    '    if (group == EcgScenarioGroupId.RHYTHM) return scenarioRhythm\n        ?: EcgScenarioOptionId.fromLegacy(group, scenarioSelections(this).getOrNull(group.legacyIndex))\n    val stored = legacyScenarioValue(group)',
     "typed rhythm group accessor",
 )
 replace_once(
