@@ -21,6 +21,17 @@ def replace_all(path: Path, old: str, new: str, expected: int | None = None) -> 
     path.write_text(source.replace(old, new))
 
 models = BASE / "EcgModels.kt"
+typed_state = BASE / "EcgScenarioTypedState.kt"
+model_source = models.read_text()
+start_marker = "// Rhythm selection is now a typed identity; the remaining five dimensions"
+end_marker = "internal fun safeSavedFloat"
+start = model_source.index(start_marker)
+end = model_source.index(end_marker, start)
+if typed_state.exists():
+    raise SystemExit("EcgScenarioTypedState.kt already exists")
+typed_block = model_source[start:end]
+typed_state.write_text("package com.example.ecgsimulator\\n\\n" + typed_block)
+models.write_text(model_source[:start] + model_source[end:])
 replace_once(models, '    val scenarioPacing: String = ""', '    val scenarioPacing: EcgScenarioOptionId? = null', "typed pacing field")
 replace_once(
     models,
@@ -30,7 +41,7 @@ replace_once(
     "typed pacing group normalization",
 )
 replace_once(
-    models,
+    typed_state,
     '    EcgScenarioGroupId.PACING -> scenarioPacing',
     '    EcgScenarioGroupId.PACING -> scenarioPacing?.let { it.legacyLabel + if (it.isDominant) "*" else "" }.orEmpty()',
     "pacing legacy projection",
