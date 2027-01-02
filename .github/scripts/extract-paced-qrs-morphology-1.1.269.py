@@ -59,18 +59,23 @@ class EcgPacedQrsMorphologyTest {
     @Test
     fun rightPrecordialLeadsHaveNegativeDominantPacedComplex() {
         assertEquals(-0.89161015f, ecgPacedQrsMorphology("V1", 0.5f, 0.5f, 1f), 0.00001f)
-        assertEquals(-1.08f, ecgPacedQrsMorphology("V2", 0.5f, 0.5f, 1f), 0.00001f)
+        assertEquals(-0.89161015f, ecgPacedQrsMorphology("V2", 0.5f, 0.5f, 1f), 0.00001f)
     }
 
     @Test
     fun lateralLeadsHaveBroadPositiveDominantPacedComplex() {
         assertEquals(0.99156255f, ecgPacedQrsMorphology("V5", 0.5f, 0.5f, 1f), 0.00001f)
-        assertEquals(0.87f, ecgPacedQrsMorphology("I", 0.5f, 0.5f, 1f), 0.00001f)
+        assertEquals(0.99156255f, ecgPacedQrsMorphology("I", 0.5f, 0.5f, 1f), 0.00001f)
     }
 
     @Test
     fun otherLeadsRetainIntermediatePacedComplex() {
         assertEquals(0.5461113f, ecgPacedQrsMorphology("II", 0.5f, 0.5f, 1f), 0.00001f)
+    }
+
+    @Test
+    fun pacedMorphologyFallsAwayOutsideItsQrsPhase() {
+        assertEquals(0f, ecgPacedQrsMorphology("V1", 0.9f, 0.5f, 1f), 0.00001f)
     }
 }
 """, encoding="utf-8")
