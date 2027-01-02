@@ -241,6 +241,77 @@ internal fun buildScenarioSummary(settings: EcgSettings, language: String): Stri
     }.joinToString(" · ")
 """
 
+# Move lifecycle persistence and periodic clock checkpointing into a focused effect owner.
+persist_start = source.index("    val latestRunning by rememberUpdatedState(running)")
+persist_effect_start = source.index("    DisposableEffect(lifecycleOwner, preferences) {", persist_start)
+persist_open = source.index("{", persist_effect_start)
+persist_end = block_end(source, persist_open) + 1
+source = source[:persist_start] + """    EcgUiLifecyclePersistence(
+        lifecycleOwner = lifecycleOwner,
+        preferences = preferences,
+        preferenceStore = preferenceStore,
+        running = running,
+        appInForeground = appInForeground,
+        simulationTimeMs = simulationTimeMs,
+        tvMode = tvMode,
+        displayStyle = displayStyle,
+        selectedLead = selectedLead
+    )
+""" + source[persist_end:]
+persistence_component = """package com.example.ecgsimulator
+
+import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun EcgUiLifecyclePersistence(
+    lifecycleOwner: LifecycleOwner,
+    preferences: SharedPreferences,
+    preferenceStore: EcgUiPreferenceStore,
+    running: Boolean,
+    appInForeground: Boolean,
+    simulationTimeMs: MutableLongState,
+    tvMode: Boolean,
+    displayStyle: DisplayStyle,
+    selectedLead: String
+) {
+    val latestRunning by rememberUpdatedState(running)
+    val latestSimulationTimeMs by rememberUpdatedState(simulationTimeMs)
+    LaunchedEffect(running, appInForeground) {
+        while (running && appInForeground) {
+            delay(5_000L)
+            preferenceStore.writeSimulationTimeMs(latestSimulationTimeMs.longValue)
+        }
+    }
+    val latestTvMode by rememberUpdatedState(tvMode)
+    val latestDisplayStyle by rememberUpdatedState(displayStyle)
+    val latestSelectedLead by rememberUpdatedState(selectedLead)
+    DisposableEffect(lifecycleOwner, preferences) {
+        val uiStateObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                preferenceStore.writeLifecycleState(
+                    latestRunning,
+                    latestSimulationTimeMs.longValue,
+                    latestTvMode,
+                    latestDisplayStyle,
+                    latestSelectedLead
+                )
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(uiStateObserver)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(uiStateObserver) }
+    }
+}
+"""
+
 # Remove now-extracted warning local state and text.
 source = source.replace('var showStartupWarning by rememberSaveable { mutableStateOf(true) }\n', '')
 warning_line = next((line for line in source.splitlines(True) if line.startswith("val startupWarning = tr(")), "")
