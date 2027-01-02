@@ -197,7 +197,7 @@ for path in test_files:
         source
     )
     source = re.sub(
-        r'scenarioPacing = (label|alias|canonical)([,)]\n)',
+        r'scenarioPacing = (label|alias|canonical)([,\n)])',
         r'scenarioPacing = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.PACING, \1)\2',
         source
     )
