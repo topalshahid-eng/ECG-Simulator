@@ -175,28 +175,36 @@ new_test.write_text("""package com.example.ecgsimulator
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EcgScenarioRhythmTypedStateTest {
+    private fun legacySavedValues(rhythmLabel: String): List<Any?> = listOf(
+        72f, 160f, 90f, 380f, 0f, 10f, 25, 60f,
+        "Синусовый ритм", "Без дополнительных изменений", "DDD",
+        70f, 150f, 250f, 250f, 3f, 3f, 3.5f, 3.5f,
+        1f, 1f, 1f, 80f, 40f, rhythmLabel
+    )
+
     @Test
-    fun legacyJsonRhythmLabelMigratesToTypedIdentityAndKeepsDominance() {
-        val legacy = """ + '"""' + """[{"name":"current","scenarioRhythm":"Асистолия*","rhythm":"Синусовый ритм"}]""" + '"""' + """
-        val restored = readSettings(legacy)
+    fun legacySavedStateRhythmLabelMigratesToTypedIdentityAndKeepsDominance() {
+        val restored = restoreEcgSettings(legacySavedValues("Асистолия*"))
         assertEquals(EcgScenarioOptionId(EcgScenarioGroupId.RHYTHM, "Асистолия", true), restored.scenarioRhythm)
     }
 
     @Test
-    fun typedRhythmIdentityRoundTripsThroughSettingsJson() {
-        val original = EcgSettings(
-            scenarioRhythm = EcgScenarioOptionId(EcgScenarioGroupId.RHYTHM, "Тахикардия", true)
-        )
-        assertEquals(original.scenarioRhythm, readSettings(settingsToJson(original)).scenarioRhythm)
+    fun unknownLegacyRhythmIsNotGuessedAsAnotherCatalogOption() {
+        val restored = restoreEcgSettings(legacySavedValues("unknown legacy rhythm"))
+        assertNull(restored.scenarioRhythm)
     }
 
     @Test
-    fun unknownLegacyRhythmIsNotGuessedAsAnotherCatalogOption() {
-        val legacy = """ + '"""' + """[{"name":"current","scenarioRhythm":"unknown legacy rhythm"}]""" + '"""' + """
-        assertNull(readSettings(legacy).scenarioRhythm)
+    fun typedScenarioSelectionRemainsTypedInSettingsAndLabelProjection() {
+        val option = EcgScenarioOptionId.fromLegacy(EcgScenarioGroupId.RHYTHM, "Асистолия*")!!
+        val selected = applyScenarioSelection(EcgSettings(), option)
+        assertEquals(option, selected.scenarioRhythm)
+        assertEquals("Асистолия*", scenarioSelections(selected).first())
+        assertTrue(selected.selectedScenarioOptionId(EcgScenarioGroupId.RHYTHM)?.isDominant == true)
     }
 }
 """)
