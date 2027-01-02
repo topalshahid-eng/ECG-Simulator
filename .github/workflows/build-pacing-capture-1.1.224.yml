@@ -1,8 +1,5 @@
 name: ECG Simulator 1.1.224 pacing capture enablement
 on:
-  push:
-    paths:
-      - ".github/workflows/build-pacing-capture-1.1.224.yml"
   workflow_dispatch:
 permissions:
   contents: read
